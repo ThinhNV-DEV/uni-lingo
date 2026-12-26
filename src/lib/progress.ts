@@ -17,10 +17,12 @@ export type Progress = {
   lessons: Record<string, number>;
   challenges: string[];
   mistakes: string[];
+  /** Lần cuối bấm "học lại từ đầu", để máy khác không gộp dữ liệu cũ trở lại. */
+  resetAt: number;
 };
 
 export const emptyProgress: Progress = {
-  xp: 0, days: {}, hearts: MAX_HEARTS, heartsSince: null, lessons: {}, challenges: [], mistakes: [],
+  xp: 0, days: {}, hearts: MAX_HEARTS, heartsSince: null, lessons: {}, challenges: [], mistakes: [], resetAt: 0,
 };
 
 export function dayKey(date: Date): string {
@@ -125,7 +127,7 @@ export const useProgress = create<Progress & Settings & Actions>()(
         set({ theme });
       },
       setSound: (sound) => set({ sound }),
-      reset: () => set(emptyProgress),
+      reset: () => set({ ...emptyProgress, resetAt: Date.now() }),
     }),
     { name: STORAGE_KEY, version: 1 },
   ),

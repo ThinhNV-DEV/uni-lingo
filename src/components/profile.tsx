@@ -4,6 +4,7 @@ import { useState } from "react";
 import { challenges } from "@/content/challenges";
 import { units } from "@/content/course";
 import { useProgress } from "@/lib/progress";
+import { AccountCard } from "./account-card";
 import { Cubi, UNIT_HATS } from "./art/cubi";
 import { Icon, type IconName } from "./art/icon";
 import { StatChips, useStats } from "./shell";
@@ -32,9 +33,7 @@ export function Profile() {
       <Card className="mb-6 flex flex-wrap items-center gap-6">
         <Cubi className="w-28" hat={UNIT_HATS[Math.min(unitsDone, 7)]} />
         <div className="min-w-60 flex-1 space-y-3">
-          <p className="text-xl font-bold">Học viên khách</p>
-          <StatChips />
-          <p className="text-sm text-muted">Tiến độ đang lưu trong trình duyệt này. Xóa dữ liệu trình duyệt sẽ mất tiến độ.</p>
+          <AccountCard><StatChips /></AccountCard>
         </div>
       </Card>
 

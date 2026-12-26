@@ -6,10 +6,11 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { DAILY_GOAL, dayKey, regenHearts, streakOf, useProgress, weekOf } from "@/lib/progress";
 import { useHydrated } from "@/lib/use-hydrated";
+import { accountsEnabled, useAccount } from "@/lib/account";
 import { useNow } from "@/lib/use-now";
 import { Logo } from "./art/cubi";
 import { Icon, type IconName } from "./art/icon";
-import { Bar } from "./ui";
+import { Bar, ButtonLink } from "./ui";
 
 const nav: { href: string; label: string; icon: IconName }[] = [
   { href: "/learn", label: "Học tập", icon: "map" },
@@ -61,7 +62,9 @@ export function StatChips() {
 }
 
 function StatsPanel() {
-  const { streak, today, week } = useStats();
+  const { streak, today, week, xp, hydrated } = useStats();
+  const guest = useAccount((s) => s.ready && !s.user);
+  const path = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh w-80 shrink-0 space-y-8 border-l-2 border-line bg-card p-7 xl:block">
       <StatChips />
@@ -82,6 +85,13 @@ function StatsPanel() {
           ))}
         </ol>
       </section>
+      {accountsEnabled && hydrated && guest && xp > 0 && !path.startsWith("/account") && (
+        <section>
+          <h2 className="mb-1 text-lg font-bold">Giữ {xp} XP này nhé?</h2>
+          <p className="mb-3 text-sm text-muted">Đăng nhập để học tiếp trên máy khác mà không mất gì.</p>
+          <ButtonLink href="/account" tone="plain" className="w-full">Lưu tiến độ</ButtonLink>
+        </section>
+      )}
     </aside>
   );
 }

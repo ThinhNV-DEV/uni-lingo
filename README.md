@@ -20,6 +20,22 @@ npm run lint && npm run typecheck
 
 Từ đó mỗi lần push lên `develop` là trang chính tự cập nhật, các nhánh khác có link xem trước riêng.
 
+## Bật đăng nhập và lưu tiến độ
+
+Chưa nối Supabase thì app vẫn chạy bình thường, tiến độ chỉ lưu trong trình duyệt.
+
+1. Vào https://vercel.com/marketplace/supabase, nhấn Install, chọn gói miễn phí và nối với project `uni-lingo`. Vercel tự điền các biến môi trường.
+2. Mở project trong Supabase, vào SQL Editor, dán toàn bộ `supabase/schema.sql` rồi nhấn Run.
+3. Authentication > URL Configuration: đặt Site URL là địa chỉ trang, thêm `<địa chỉ trang>/account` vào Redirect URLs.
+4. Authentication > Sign In / Providers > Email: tắt Confirm email. Máy chủ email có sẵn của Supabase chỉ gửi cho thành viên dự án, muốn bật xác nhận và quên mật khẩu thì cài SMTP riêng.
+5. Trong Vercel, mở Deployments và Redeploy bản mới nhất, vì khóa được ghi vào trang lúc build.
+
+Muốn có nút Google hoặc GitHub thì bật ở Sign In / Providers, app tự hiện nút.
+
+Chạy trên máy: đặt `NEXT_PUBLIC_SUPABASE_URL` và `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` trong `.env.local`. Không bao giờ đặt `SUPABASE_SECRET_KEY` dưới tên bắt đầu bằng `NEXT_PUBLIC_`.
+
+Mỗi người có một dòng trong bảng `progress` và chỉ đọc, ghi được dòng của mình. Cách gộp khi học trên nhiều máy nằm ở `src/lib/merge.ts`.
+
 ## Thêm bài học
 
 1. Mỗi chặng là một file `src/content/units/<chặng>.json` gồm 5 bài: `intro` là thẻ giảng (bài boss để trống), `questions` là câu hỏi. Định dạng ở `src/content/schema.ts`.

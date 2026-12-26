@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Grandstander, JetBrains_Mono } from "next/font/google";
+import { AccountSync } from "@/components/account-sync";
 import { STORAGE_KEY } from "@/lib/storage-key";
 import "./globals.css";
 
@@ -22,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-dvh font-sans">{children}</body>
+      <body className="min-h-dvh font-sans">{children}<AccountSync /></body>
     </html>
   );
 }
