@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebuggerSupport>false</DebuggerSupport>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <CompressionEnabled>false</CompressionEnabled>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <ProjectReference Include="../UnityShim/UnityShim.csproj" />
+  </ItemGroup>
+  <!-- Code người học được biên dịch lúc chạy, nên trimmer không biết họ sẽ gọi gì -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="UnityShim" />
+    <TrimmerRootAssembly Include="System.Runtime" />
+    <TrimmerRootAssembly Include="System.Private.CoreLib" />
+    <TrimmerRootAssembly Include="System.Collections" />
+    <TrimmerRootAssembly Include="System.Linq" />
+  </ItemGroup>
+
+  <!-- Nhúng metadata để Roslyn biên dịch ngay trong trình duyệt -->
+  <Target Name="EmbedReferences" AfterTargets="ResolveAssemblyReferences" BeforeTargets="CoreCompile;AssignTargetPaths;CreateManifestResourceNames">
+    <ItemGroup>
+      <ScriptReference Include="@(ReferencePath)" Condition="'%(Filename)' == 'System.Runtime' Or '%(Filename)' == 'System.Collections' Or '%(Filename)' == 'System.Linq' Or '%(Filename)' == 'UnityShim'" />
+      <EmbeddedResource Include="@(ScriptReference)" LogicalName="ref/%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
+</Project>

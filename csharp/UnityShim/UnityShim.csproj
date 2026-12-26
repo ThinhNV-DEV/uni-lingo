@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>UnityShim</AssemblyName>
+    <RootNamespace>UnityEngine</RootNamespace>
+    <!-- Người học đọc các API này qua thông báo lỗi, không cần cảnh báo ẩn thành viên -->
+    <NoWarn>CS0108;CS0660;CS0661</NoWarn>
+  </PropertyGroup>
+</Project>

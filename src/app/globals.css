@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --bg: #f6f5fd;
+  --card: #ffffff;
+  --line: #e2dff3;
+  --ink: #2a2545;
+  --muted: #6b6588;
+  --brand: #6c5ce7;
+  --brand-deep: #4b3cc4;
+  --brand-soft: #ebe8ff;
+  --good: #00845f;
+  --good-deep: #00634a;
+  --good-soft: #d6f6ea;
+  --bad: #d63f4c;
+  --bad-deep: #a82a36;
+  --bad-soft: #ffe5e6;
+  --fire: #c75a00;
+  --fire-soft: #fff0df;
+  --code: #211c3b;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #17142a;
+  --card: #211d3a;
+  --line: #3a3460;
+  --ink: #f1efff;
+  --muted: #aaa3cf;
+  --brand-soft: #352d6b;
+  --good-soft: #0c4437;
+  --bad-soft: #57232d;
+  --fire: #ff9f43;
+  --fire-soft: #4a331d;
+  --code: #110e21;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-soft: var(--brand-soft);
+  --color-good: var(--good);
+  --color-good-deep: var(--good-deep);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-deep: var(--bad-deep);
+  --color-bad-soft: var(--bad-soft);
+  --color-fire: var(--fire);
+  --color-fire-soft: var(--fire-soft);
+  --color-code: var(--code);
+  --font-sans: var(--font-nunito), system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+}
+
+/* Chữ thương hiệu trên nền tối cần sáng hơn nền nút */
+@utility text-brand-ink {
+  color: var(--brand-deep);
+  [data-theme="dark"] & { color: #b9b0ff; }
+}
+@utility text-good-ink {
+  color: var(--good-deep);
+  [data-theme="dark"] & { color: #5fe0b7; }
+}
+@utility text-bad-ink {
+  color: var(--bad-deep);
+  [data-theme="dark"] & { color: #ff9aa3; }
+}
+
+body { background: var(--bg); color: var(--ink); }
+button:not(:disabled), a, summary { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+
+@keyframes float { 50% { transform: translateY(-6px); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes rise { from { transform: translateY(100%); } }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.animate-float { animation: float 3s ease-in-out infinite; }
+.animate-blink { animation: blink 4s infinite; transform-box: fill-box; transform-origin: center; }
+.animate-rise { animation: rise 0.25s ease-out; }
+.animate-shake { animation: shake 0.15s 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
