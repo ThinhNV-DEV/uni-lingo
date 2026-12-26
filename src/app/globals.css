@@ -3,37 +3,38 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --bg: #f6f5fd;
+  --bg: #ffffff;
   --card: #ffffff;
-  --line: #e2dff3;
-  --ink: #2a2545;
-  --muted: #6b6588;
-  --brand: #6c5ce7;
-  --brand-deep: #4b3cc4;
-  --brand-soft: #ebe8ff;
-  --good: #00845f;
-  --good-deep: #00634a;
-  --good-soft: #d6f6ea;
-  --bad: #d63f4c;
-  --bad-deep: #a82a36;
-  --bad-soft: #ffe5e6;
-  --fire: #c75a00;
-  --fire-soft: #fff0df;
-  --code: #211c3b;
+  --line: #e3ddec;
+  --ink: #2b2140;
+  --muted: #695f80;
+  --brand: #6353e0;
+  --brand-deep: #4334b0;
+  --brand-soft: #ece9ff;
+  --good: #20803f;
+  --good-deep: #145c2b;
+  --good-soft: #dcf5d9;
+  --bad: #d43c4c;
+  --bad-deep: #a12535;
+  --bad-soft: #ffe3e2;
+  --fire: #c65212;
+  --fire-soft: #ffeccb;
+  --sun: #ffc53d;
+  --code: #241b38;
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #17142a;
-  --card: #211d3a;
-  --line: #3a3460;
-  --ink: #f1efff;
-  --muted: #aaa3cf;
-  --brand-soft: #352d6b;
-  --good-soft: #0c4437;
-  --bad-soft: #57232d;
-  --fire: #ff9f43;
-  --fire-soft: #4a331d;
-  --code: #110e21;
+  --bg: #1b152b;
+  --card: #251d3a;
+  --line: #40355c;
+  --ink: #f6f1ff;
+  --muted: #b5aacb;
+  --brand-soft: #3a2f70;
+  --good-soft: #1d4a2c;
+  --bad-soft: #5b2532;
+  --fire: #ff9c4f;
+  --fire-soft: #51351f;
+  --code: #130e20;
 }
 
 @theme inline {
@@ -54,7 +55,9 @@
   --color-fire: var(--fire);
   --color-fire-soft: var(--fire-soft);
   --color-code: var(--code);
-  --font-sans: var(--font-nunito), system-ui, sans-serif;
+  --color-sun: var(--sun);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-title), var(--font-body), system-ui, sans-serif;
   --font-mono: var(--font-code), ui-monospace, monospace;
 }
 
@@ -72,15 +75,20 @@
   [data-theme="dark"] & { color: #ff9aa3; }
 }
 
+@layer base { h1, h2, h3 { font-family: var(--font-display); } }
+[data-theme="dark"] .world-art { filter: brightness(0.56) saturate(0.9); }
+
 body { background: var(--bg); color: var(--ink); }
 button:not(:disabled), a, summary { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 
 @keyframes float { 50% { transform: translateY(-6px); } }
+@keyframes hop { 0%, 60%, 100% { transform: none; } 72% { transform: translateY(-10px) rotate(-3deg); } 84% { transform: scaleY(0.94); } }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 @keyframes rise { from { transform: translateY(100%); } }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .animate-float { animation: float 3s ease-in-out infinite; }
+.animate-hop { animation: hop 2.6s ease-in-out infinite; transform-origin: bottom; }
 .animate-blink { animation: blink 4s infinite; transform-box: fill-box; transform-origin: center; }
 .animate-rise { animation: rise 0.25s ease-out; }
 .animate-shake { animation: shake 0.15s 2; }

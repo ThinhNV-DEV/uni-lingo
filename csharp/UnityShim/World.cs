@@ -211,6 +211,7 @@ namespace UnityEngine.Simulation
 
             if (self is null || !self.enabled || self.isTrigger) { t.position += delta; body.linearVelocity = v; return; }
 
+            PushOut(self, colliders);
             // Chia nhỏ quãng đường để vật nhanh không xuyên qua vật mỏng
             var steps = Mathf.Clamp(Mathf.CeilToInt(delta.magnitude / 0.1f), 1, 200);
             for (var i = 0; i < steps; i++)
@@ -230,6 +231,24 @@ namespace UnityEngine.Simulation
                     }
                 }
             body.linearVelocity = v;
+        }
+
+        /// <summary>Transform.Translate có thể đưa vật vào trong tường: đẩy ra theo hướng ngắn nhất như Unity.</summary>
+        static void PushOut(Collider self, List<Collider> colliders)
+        {
+            var t = self.transform;
+            foreach (var other in colliders)
+            {
+                if (ReferenceEquals(other, self) || other.isTrigger || !Overlaps(self, other)) continue;
+                var offset = t.position - other.transform.position;
+                var reach = (Size(self) + Size(other)) * 0.5f;
+                var axis = 0;
+                for (var i = 1; i < 3; i++)
+                    if (Get(reach, i) - Mathf.Abs(Get(offset, i)) < Get(reach, axis) - Mathf.Abs(Get(offset, axis))) axis = i;
+                var gap = Get(reach, axis) + Skin * 0.1f;
+                t.position = Set(t.position, axis, Get(other.transform.position, axis) + Mathf.Sign(Get(offset, axis)) * gap);
+                nextContacts.Add(Pair(self, other, colliders));
+            }
         }
 
         static (Collider, Collider) Pair(Collider a, Collider b, List<Collider> order) =>

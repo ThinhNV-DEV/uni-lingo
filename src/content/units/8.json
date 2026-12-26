@@ -1,0 +1,610 @@
+[
+ {
+  "id": "8-1",
+  "intro": [
+   {
+    "title": "URP",
+    "text": "Universal Render Pipeline là bộ vẽ hình mặc định cho dự án mới, chạy được từ điện thoại tới PC."
+   },
+   {
+    "title": "Material là lớp sơn",
+    "text": "Base Map là màu và hoa văn. Metallic là độ kim loại. Smoothness là độ bóng.",
+    "art": {
+     "kind": "inspector",
+     "name": "Sword_Mat",
+     "components": [
+      {
+       "name": "Lit (Shader)",
+       "fields": [
+        [
+         "Metallic",
+         "0.9"
+        ],
+        [
+         "Smoothness",
+         "0.8"
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "Ba loại đèn chính",
+    "text": "Directional là mặt trời, chiếu cả cảnh. Point là bóng đèn, tỏa mọi hướng. Spot là đèn pin."
+   }
+  ],
+  "questions": [
+   {
+    "id": "8-1-a",
+    "type": "match",
+    "prompt": "Nối đèn với vật ngoài đời",
+    "pairs": [
+     [
+      "Directional",
+      "Mặt trời"
+     ],
+     [
+      "Point",
+      "Bóng đèn tròn"
+     ],
+     [
+      "Spot",
+      "Đèn pin"
+     ]
+    ],
+    "explain": "Cảnh ngoài trời chỉ cần một Directional Light là đã có hồn."
+   },
+   {
+    "id": "8-1-b",
+    "type": "choice",
+    "prompt": "Muốn cục gạch thô ráp, không bóng thì đặt gì?",
+    "options": [
+     "Metallic 0, Smoothness thấp",
+     "Metallic 1, Smoothness 1",
+     "Metallic 0, Smoothness 1"
+    ],
+    "answer": "Metallic 0, Smoothness thấp",
+    "explain": "Smoothness thấp làm ánh sáng tán ra, bề mặt trông lì."
+   },
+   {
+    "id": "8-1-c",
+    "type": "choice",
+    "prompt": "Mở dự án cũ, mọi vật hiện màu hồng chóe. Vì sao?",
+    "options": [
+     "Shader không hợp với pipeline đang dùng",
+     "Thiếu Collider",
+     "Màn hình hỏng",
+     "Hết pin"
+    ],
+    "answer": "Shader không hợp với pipeline đang dùng",
+    "explain": "Hồng là màu báo shader lỗi. Dùng Render Pipeline Converter để chuyển Material sang URP."
+   },
+   {
+    "id": "8-1-d",
+    "type": "choice",
+    "prompt": "Ngọn đuốc trên tường không bao giờ di chuyển. Để nhẹ máy, đặt Mode của đèn là gì?",
+    "options": [
+     "Baked",
+     "Realtime"
+    ],
+    "answer": "Baked",
+    "explain": "Baked tính sẵn ánh sáng vào ảnh, lúc chơi gần như miễn phí. Tường cần được đánh dấu Static."
+   },
+   {
+    "id": "8-1-e",
+    "type": "choice",
+    "prompt": "Muốn viền sáng rực quanh thanh kiếm phép thuật, dùng gì?",
+    "options": [
+     "Bloom trong Volume",
+     "Thêm Collider",
+     "Rigidbody",
+     "Tilemap"
+    ],
+    "answer": "Bloom trong Volume",
+    "explain": "Bloom cần Material có màu Emission đủ sáng và camera bật Post Processing."
+   },
+   {
+    "id": "8-1-f",
+    "type": "order",
+    "prompt": "Sắp xếp để tạo thanh kiếm kim loại",
+    "lines": [
+     "Tạo Material mới",
+     "Chọn shader URP Lit",
+     "Tăng Metallic và Smoothness",
+     "Kéo Material lên thanh kiếm"
+    ],
+    "explain": "Kim loại cần có thứ để phản chiếu, nên thêm Reflection Probe nếu trông quá tối."
+   },
+   {
+    "id": "8-1-g",
+    "type": "choice",
+    "prompt": "Đổi màu một Material dùng chung cho 50 cái ghế. Mấy cái đổi màu?",
+    "options": [
+     "Cả 50",
+     "1",
+     "25"
+    ],
+    "answer": "Cả 50",
+    "explain": "Material là file dùng chung. Muốn một cái khác màu, tạo Material riêng cho nó."
+   }
+  ]
+ },
+ {
+  "id": "8-2",
+  "intro": [
+   {
+    "title": "Bản đồ đường đi",
+    "text": "NavMesh là lớp phủ lên sàn cho biết chỗ nào đi được. Gắn NavMesh Surface vào mặt đất rồi nhấn Bake."
+   },
+   {
+    "title": "Người đi đường",
+    "text": "Gắn NavMesh Agent vào quái. Chỉ cần nói đích đến, nó tự tìm đường vòng qua tường.",
+    "code": "agent.SetDestination(player.position);"
+   },
+   {
+    "title": "Nhìn bằng khoảng cách",
+    "text": "Vector3.Distance đo khoảng cách để quyết định đuổi hay thôi.",
+    "code": "float d = Vector3.Distance(transform.position, player.position);"
+   }
+  ],
+  "questions": [
+   {
+    "id": "8-2-a",
+    "type": "blank",
+    "prompt": "Cho quái đuổi theo người chơi",
+    "code": "agent.____(player.position);",
+    "options": [
+     "SetDestination",
+     "Translate",
+     "LookAt"
+    ],
+    "answer": "SetDestination",
+    "explain": "Agent tự tính đường, tự né tường."
+   },
+   {
+    "id": "8-2-b",
+    "type": "choice",
+    "prompt": "Quái đứng im, Console báo agent không nằm trên NavMesh. Quên gì?",
+    "options": [
+     "Bake NavMesh",
+     "Gắn AudioSource",
+     "Đổi màu sàn",
+     "Tăng máu"
+    ],
+    "answer": "Bake NavMesh",
+    "explain": "Chưa Bake thì chưa có bản đồ đường đi."
+   },
+   {
+    "id": "8-2-c",
+    "type": "match",
+    "prompt": "Nối tên với vai trò",
+    "pairs": [
+     [
+      "NavMesh Surface",
+      "Tạo vùng đi được"
+     ],
+     [
+      "NavMesh Agent",
+      "Kẻ biết tìm đường"
+     ],
+     [
+      "NavMesh Obstacle",
+      "Vật cản di động"
+     ],
+     [
+      "NavMesh Link",
+      "Cầu nối hai vùng"
+     ]
+    ],
+    "explain": "Các component này nằm trong gói AI Navigation."
+   },
+   {
+    "id": "8-2-d",
+    "type": "choice",
+    "prompt": "Quái chỉ đuổi khi người chơi ở gần hơn 10 mét. Điều kiện nào đúng?",
+    "options": [
+     "distance < 10f",
+     "distance > 10f",
+     "distance = 10f"
+    ],
+    "answer": "distance < 10f",
+    "explain": "Gần hơn nghĩa là khoảng cách nhỏ hơn."
+   },
+   {
+    "id": "8-2-e",
+    "type": "bug",
+    "prompt": "Quái dùng NavMesh Agent nhưng cứ giật và xuyên tường. Dòng nào gây chuyện?",
+    "code": "void Update()\n{\n    agent.SetDestination(player.position);\n    transform.Translate(Vector3.forward * Time.deltaTime);\n}",
+    "answer": 4,
+    "explain": "Đã giao cho Agent thì đừng tự đẩy Transform, hai bên giành nhau điều khiển."
+   },
+   {
+    "id": "8-2-f",
+    "type": "choice",
+    "prompt": "Quái dí sát rạt vào người chơi. Chỉnh gì để nó dừng cách 2 mét?",
+    "art": {
+     "kind": "inspector",
+     "name": "Zombie",
+     "components": [
+      {
+       "name": "Nav Mesh Agent",
+       "fields": [
+        [
+         "Speed",
+         "3.5"
+        ],
+        [
+         "Stopping Distance",
+         "0"
+        ]
+       ]
+      }
+     ]
+    },
+    "options": [
+     "Stopping Distance = 2",
+     "Speed = 2",
+     "Radius = 0",
+     "Priority = 2"
+    ],
+    "answer": "Stopping Distance = 2",
+    "explain": "Agent coi như tới đích khi còn cách ngần đó."
+   },
+   {
+    "id": "8-2-g",
+    "type": "order",
+    "prompt": "Sắp xếp để làm zombie đuổi người",
+    "lines": [
+     "Gắn NavMesh Surface vào mặt đất",
+     "Nhấn Bake",
+     "Gắn NavMesh Agent vào zombie",
+     "Gọi SetDestination trong script"
+    ],
+    "explain": "Có đường rồi mới có người đi."
+   }
+  ]
+ },
+ {
+  "id": "8-3",
+  "intro": [
+   {
+    "title": "Đo trước, sửa sau",
+    "text": "Mở Window, Analysis, Profiler rồi chơi thử. Nó chỉ đúng chỗ nào ngốn thời gian. Đừng đoán."
+   },
+   {
+    "title": "Ngân sách 16.6 mili giây",
+    "text": "Muốn 60 FPS thì mỗi frame chỉ có chừng đó thời gian cho mọi thứ: code, vật lý, vẽ hình."
+   },
+   {
+    "title": "Rác bộ nhớ",
+    "text": "Tạo object mới trong Update liên tục thì tới lúc C# phải dọn rác, game khựng lại. Cột GC Alloc cho bạn thấy."
+   }
+  ],
+  "questions": [
+   {
+    "id": "8-3-a",
+    "type": "choice",
+    "prompt": "Muốn game chạy 30 FPS thì mỗi frame được dùng tối đa bao lâu?",
+    "options": [
+     "Khoảng 33 mili giây",
+     "Khoảng 16 mili giây",
+     "30 mili giây",
+     "3 giây"
+    ],
+    "answer": "Khoảng 33 mili giây",
+    "explain": "1000 chia 30 được khoảng 33.3."
+   },
+   {
+    "id": "8-3-b",
+    "type": "bug",
+    "prompt": "Dòng nào nên đưa ra khỏi Update?",
+    "code": "void Update()\n{\n    var rb = GetComponent<Rigidbody>();\n    rb.AddForce(move);\n}",
+    "answer": 3,
+    "explain": "Tìm component một lần trong Awake rồi lưu lại, đừng tìm mỗi frame."
+   },
+   {
+    "id": "8-3-c",
+    "type": "match",
+    "prompt": "Nối triệu chứng với cách chữa",
+    "pairs": [
+     [
+      "Khựng theo từng nhịp",
+      "Giảm GC Alloc"
+     ],
+     [
+      "Quá nhiều draw call",
+      "Dùng chung Material, batching"
+     ],
+     [
+      "Vật ở xa tốn công vẽ",
+      "LOD Group"
+     ],
+     [
+      "Ảnh ngốn bộ nhớ",
+      "Nén và giảm Max Size"
+     ]
+    ],
+    "explain": "Profiler cho biết bạn đang mắc bệnh nào."
+   },
+   {
+    "id": "8-3-d",
+    "type": "choice",
+    "prompt": "Việc đầu tiên khi game chậm?",
+    "options": [
+     "Mở Profiler xem chỗ nào tốn nhất",
+     "Viết lại toàn bộ code",
+     "Giảm hết chất lượng hình",
+     "Mua máy mới"
+    ],
+    "answer": "Mở Profiler xem chỗ nào tốn nhất",
+    "explain": "Chỗ bạn nghi ngờ thường không phải thủ phạm."
+   },
+   {
+    "id": "8-3-e",
+    "type": "choice",
+    "prompt": "Vì sao phải đo trên điện thoại thật?",
+    "options": [
+     "Điện thoại yếu hơn PC và biết nóng",
+     "Editor không có Profiler",
+     "Để màn hình nhỏ hơn"
+    ],
+    "answer": "Điện thoại yếu hơn PC và biết nóng",
+    "explain": "Editor còn chạy thêm nhiều thứ, con số không giống bản build."
+   },
+   {
+    "id": "8-3-f",
+    "type": "blank",
+    "prompt": "So sánh khoảng cách mà khỏi tính căn bậc hai",
+    "code": "if ((a - b).____ < 25f) Attack();",
+    "options": [
+     "sqrMagnitude",
+     "magnitude",
+     "normalized"
+    ],
+    "answer": "sqrMagnitude",
+    "explain": "So với bình phương: 5 mét thành 25. Tiết kiệm nhỏ, đáng giá khi có hàng nghìn con quái."
+   },
+   {
+    "id": "8-3-g",
+    "type": "choice",
+    "prompt": "Occlusion Culling giúp gì?",
+    "options": [
+     "Không vẽ vật bị che khuất",
+     "Xóa vật bị che",
+     "Làm mờ vật ở xa",
+     "Nén âm thanh"
+    ],
+    "answer": "Không vẽ vật bị che khuất",
+    "explain": "Đứng trong phòng thì cả thành phố sau bức tường khỏi cần vẽ."
+   }
+  ]
+ },
+ {
+  "id": "8-4",
+  "intro": [
+   {
+    "title": "Build Profiles",
+    "text": "Mở File, Build Profiles. Chọn nền tảng, thêm các Scene, nhấn Build. Scene đứng đầu danh sách sẽ mở đầu tiên."
+   },
+   {
+    "title": "Bản web",
+    "text": "Chọn Web để chơi ngay trên trình duyệt, đưa lên itch.io là bạn bè chơi được bằng một đường link."
+   },
+   {
+    "title": "Bản Android",
+    "text": "APK để cài thử trực tiếp. AAB là định dạng Google Play yêu cầu cho app mới."
+   }
+  ],
+  "questions": [
+   {
+    "id": "8-4-a",
+    "type": "choice",
+    "prompt": "Bản build mở lên lại vào thẳng Level2, không thấy menu. Sửa ở đâu?",
+    "options": [
+     "Kéo Scene Menu lên đầu danh sách",
+     "Đổi tên Level2",
+     "Xóa Level2",
+     "Tăng Version"
+    ],
+    "answer": "Kéo Scene Menu lên đầu danh sách",
+    "explain": "Scene số 0 luôn được mở đầu tiên."
+   },
+   {
+    "id": "8-4-b",
+    "type": "match",
+    "prompt": "Nối nền tảng với thứ bạn nhận được",
+    "pairs": [
+     [
+      "Windows",
+      "File .exe kèm thư mục dữ liệu"
+     ],
+     [
+      "Android, cài thử",
+      "File .apk"
+     ],
+     [
+      "Google Play",
+      "File .aab"
+     ],
+     [
+      "Web",
+      "Thư mục có index.html"
+     ]
+    ],
+    "explain": "Mỗi nền tảng cần cài thêm module trong Unity Hub."
+   },
+   {
+    "id": "8-4-c",
+    "type": "choice",
+    "prompt": "Bản web tải mất cả phút. Thử gì trước?",
+    "options": [
+     "Nén ảnh và âm thanh, bỏ tài nguyên thừa",
+     "Thêm Scene",
+     "Tăng Max Size ảnh",
+     "Tắt nén"
+    ],
+    "answer": "Nén ảnh và âm thanh, bỏ tài nguyên thừa",
+    "explain": "Ảnh và nhạc thường chiếm phần lớn dung lượng."
+   },
+   {
+    "id": "8-4-d",
+    "type": "choice",
+    "prompt": "Chạy được trong Editor nhưng bản build báo thiếu Scene. Vì sao?",
+    "options": [
+     "Chưa thêm Scene vào danh sách build",
+     "Máy hết pin",
+     "Sai tên công ty"
+    ],
+    "answer": "Chưa thêm Scene vào danh sách build",
+    "explain": "Chỉ Scene có trong danh sách mới được đóng gói."
+   },
+   {
+    "id": "8-4-e",
+    "type": "bug",
+    "prompt": "Bản build lỗi vì dùng code chỉ có trong Editor. Dòng nào?",
+    "code": "using UnityEngine;\nusing UnityEditor;\n\npublic class Player : MonoBehaviour { }",
+    "answer": 2,
+    "explain": "UnityEditor không tồn tại trong bản build. Bọc trong #if UNITY_EDITOR hoặc bỏ đi."
+   },
+   {
+    "id": "8-4-f",
+    "type": "order",
+    "prompt": "Sắp xếp để đưa game lên itch.io",
+    "lines": [
+     "Chọn nền tảng Web trong Build Profiles",
+     "Nhấn Build",
+     "Nén thư mục thành file zip",
+     "Tải lên itch.io, bật chơi trong trình duyệt"
+    ],
+    "explain": "index.html phải nằm ở ngoài cùng của file zip."
+   },
+   {
+    "id": "8-4-g",
+    "type": "choice",
+    "prompt": "Trước khi gửi bản build cho bạn bè, nên làm gì?",
+    "options": [
+     "Tự chơi hết một lượt trên bản build",
+     "Đổi icon",
+     "Xóa dự án gốc"
+    ],
+    "answer": "Tự chơi hết một lượt trên bản build",
+    "explain": "Nhiều lỗi chỉ lộ ra ngoài Editor."
+   }
+  ]
+ },
+ {
+  "id": "8-5",
+  "intro": [],
+  "questions": [
+   {
+    "id": "8-5-a",
+    "type": "order",
+    "prompt": "Sắp xếp kế hoạch cho đồ án",
+    "lines": [
+     "Viết ý tưởng trong một câu",
+     "Làm bản thử xấu nhưng chơi được",
+     "Cho bạn bè chơi thử",
+     "Sửa chỗ họ thấy khó hiểu",
+     "Thêm hình đẹp và âm thanh",
+     "Phát hành"
+    ],
+    "explain": "Vui trước, đẹp sau. Đẹp mà không vui thì chẳng ai chơi lại."
+   },
+   {
+    "id": "8-5-b",
+    "type": "choice",
+    "prompt": "Bạn chơi thử bị kẹt ở màn 1. Nên làm gì?",
+    "options": [
+     "Im lặng quan sát rồi sửa màn chơi",
+     "Chỉ cho họ cách qua",
+     "Nói họ chơi dở",
+     "Bỏ qua"
+    ],
+    "answer": "Im lặng quan sát rồi sửa màn chơi",
+    "explain": "Khi phát hành bạn không ngồi cạnh từng người chơi được."
+   },
+   {
+    "id": "8-5-c",
+    "type": "match",
+    "prompt": "Nối nhu cầu với công cụ",
+    "pairs": [
+     [
+      "Quái tự tìm đường",
+      "NavMesh Agent"
+     ],
+     [
+      "Cảnh hoàng hôn",
+      "Directional Light"
+     ],
+     [
+      "Tìm chỗ chậm",
+      "Profiler"
+     ],
+     [
+      "Chơi trên trình duyệt",
+      "Build Web"
+     ]
+    ],
+    "explain": "Bạn đã có đủ đồ nghề cho game 3D đầu tay."
+   },
+   {
+    "id": "8-5-d",
+    "type": "bug",
+    "prompt": "Zombie đuổi cả khi người chơi đã chết. Dòng nào cần thêm điều kiện?",
+    "code": "void Update()\n{\n    if (distance < 10f)\n    {\n        agent.SetDestination(player.position);\n    }\n}",
+    "answer": 3,
+    "explain": "Viết if (distance < 10f && player.IsAlive)."
+   },
+   {
+    "id": "8-5-e",
+    "type": "choice",
+    "prompt": "Còn một tuần, game còn 12 tính năng chưa làm. Chọn cách nào?",
+    "options": [
+     "Giữ 3 tính năng, làm cho thật tốt",
+     "Làm vội cả 12",
+     "Thêm tính năng thứ 13"
+    ],
+    "answer": "Giữ 3 tính năng, làm cho thật tốt",
+    "explain": "Game nhỏ mà hoàn chỉnh đáng giá hơn game lớn dang dở."
+   },
+   {
+    "id": "8-5-f",
+    "type": "blank",
+    "prompt": "Chơi lại màn hiện tại",
+    "code": "SceneManager.LoadScene(SceneManager.____().buildIndex);",
+    "options": [
+     "GetActiveScene",
+     "GetLastScene",
+     "NewScene"
+    ],
+    "answer": "GetActiveScene",
+    "explain": "Lấy Scene đang chơi rồi nạp lại chính nó."
+   },
+   {
+    "id": "8-5-g",
+    "type": "choice",
+    "prompt": "Nên dùng gì để không mất dự án khi máy hỏng?",
+    "options": [
+     "Git và đẩy lên GitHub",
+     "Chép ra Desktop",
+     "Chụp màn hình code"
+    ],
+    "answer": "Git và đẩy lên GitHub",
+    "explain": "Nhớ dùng .gitignore cho Unity để bỏ qua thư mục Library."
+   },
+   {
+    "id": "8-5-h",
+    "type": "choice",
+    "prompt": "Bạn vừa xong cả khóa. Bước tiếp theo?",
+    "options": [
+     "Làm một game nhỏ của riêng mình",
+     "Học lại từ đầu mãi",
+     "Chờ có ý tưởng hoàn hảo"
+    ],
+    "answer": "Làm một game nhỏ của riêng mình",
+    "explain": "Tham gia game jam cuối tuần là cách nhanh nhất để có game đầu tiên."
+   }
+  ]
+ }
+]

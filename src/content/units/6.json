@@ -1,0 +1,663 @@
+[
+ {
+  "id": "6-1",
+  "intro": [
+   {
+    "title": "Canvas là tấm kính trước màn hình",
+    "text": "Mọi nút, chữ, thanh máu đều nằm trong Canvas. Chế độ Screen Space Overlay luôn vẽ đè lên game.",
+    "art": {
+     "kind": "hierarchy",
+     "items": [
+      "Canvas",
+      "  ScoreText",
+      "  PauseButton",
+      "EventSystem"
+     ]
+    }
+   },
+   {
+    "title": "Rect Transform và neo",
+    "text": "Anchor ghim một món vào góc màn hình. Neo góc trên phải thì màn hình to nhỏ thế nào nó vẫn ở góc đó."
+   },
+   {
+    "title": "Vừa với mọi điện thoại",
+    "text": "Trên Canvas Scaler chọn Scale With Screen Size và đặt độ phân giải mẫu, ví dụ 1920 x 1080."
+   }
+  ],
+  "questions": [
+   {
+    "id": "6-1-a",
+    "type": "choice",
+    "prompt": "Nút Pause nằm đúng góc trên PC nhưng chạy ra ngoài màn hình điện thoại. Sửa gì?",
+    "options": [
+     "Neo nút vào góc trên phải",
+     "Phóng to nút",
+     "Đổi màu nút",
+     "Thêm Rigidbody"
+    ],
+    "answer": "Neo nút vào góc trên phải",
+    "explain": "Neo giữa màn hình thì khoảng cách tính từ giữa ra, màn hẹp sẽ bị văng ra ngoài."
+   },
+   {
+    "id": "6-1-b",
+    "type": "match",
+    "prompt": "Nối vị trí neo với món UI",
+    "pairs": [
+     [
+      "Trên trái",
+      "Thanh máu"
+     ],
+     [
+      "Trên phải",
+      "Nút Pause"
+     ],
+     [
+      "Dưới giữa",
+      "Hộp thoại"
+     ],
+     [
+      "Giữa",
+      "Bảng thua cuộc"
+     ]
+    ],
+    "explain": "Đây là thói quen chung của nhiều game, người chơi tìm theo phản xạ."
+   },
+   {
+    "id": "6-1-c",
+    "type": "choice",
+    "prompt": "Object nào phải có để nút bấm nhận được cú nhấp?",
+    "art": {
+     "kind": "hierarchy",
+     "items": [
+      "Canvas",
+      "  StartButton",
+      "EventSystem"
+     ]
+    },
+    "options": [
+     "EventSystem",
+     "Main Camera",
+     "Directional Light",
+     "Player"
+    ],
+    "answer": "EventSystem",
+    "explain": "Unity tự tạo nó cùng Canvas đầu tiên. Lỡ xóa mất thì mọi nút đều câm."
+   },
+   {
+    "id": "6-1-d",
+    "type": "choice",
+    "prompt": "Trong một Canvas, Text nằm dưới Image trong Hierarchy. Cái nào hiện đè lên trên?",
+    "art": {
+     "kind": "hierarchy",
+     "items": [
+      "Canvas",
+      "  Image",
+      "  Text"
+     ]
+    },
+    "options": [
+     "Text",
+     "Image",
+     "Tùy kích thước"
+    ],
+    "answer": "Text",
+    "explain": "UI vẽ từ trên xuống theo Hierarchy, món vẽ sau nằm trên."
+   },
+   {
+    "id": "6-1-e",
+    "type": "choice",
+    "prompt": "Thanh máu nổi trên đầu kẻ địch trong thế giới 3D thì Canvas nên ở chế độ nào?",
+    "options": [
+     "World Space",
+     "Screen Space Overlay",
+     "Tắt Canvas"
+    ],
+    "answer": "World Space",
+    "explain": "World Space đặt Canvas vào cảnh như một object thật."
+   },
+   {
+    "id": "6-1-f",
+    "type": "order",
+    "prompt": "Sắp xếp để thêm chữ điểm số",
+    "lines": [
+     "Tạo Text (TMP) từ menu UI",
+     "Neo vào góc màn hình",
+     "Chỉnh cỡ chữ và màu",
+     "Đổi cỡ Game view để kiểm tra"
+    ],
+    "explain": "Luôn thử vài tỉ lệ màn hình trước khi coi là xong."
+   },
+   {
+    "id": "6-1-g",
+    "type": "choice",
+    "prompt": "Vì sao dùng TextMeshPro thay cho Text cũ?",
+    "options": [
+     "Chữ sắc nét ở mọi kích thước",
+     "Tự dịch sang tiếng Việt",
+     "Không cần Canvas"
+    ],
+    "answer": "Chữ sắc nét ở mọi kích thước",
+    "explain": "Muốn hiện đủ dấu tiếng Việt, nhớ tạo Font Asset có các ký tự đó."
+   }
+  ]
+ },
+ {
+  "id": "6-2",
+  "intro": [
+   {
+    "title": "Nối nút với code",
+    "text": "Trong Inspector của Button, thêm vào danh sách On Click, kéo object có script vào rồi chọn hàm. Hàm phải là public.",
+    "art": {
+     "kind": "inspector",
+     "name": "StartButton",
+     "components": [
+      {
+       "name": "Button",
+       "fields": [
+        [
+         "On Click ()",
+         "GameManager.StartGame"
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "Nối bằng code",
+    "text": "AddListener nhận tên hàm, không kèm ngoặc tròn.",
+    "code": "startButton.onClick.AddListener(StartGame);"
+   },
+   {
+    "title": "Chuyển cảnh",
+    "text": "Nhớ thêm Scene vào danh sách trong Build Profiles, không thì Unity không tìm thấy.",
+    "code": "using UnityEngine.SceneManagement;\n\nSceneManager.LoadScene(\"Level1\");"
+   }
+  ],
+  "questions": [
+   {
+    "id": "6-2-a",
+    "type": "bug",
+    "prompt": "Dòng nào sai?",
+    "code": "void Start()\n{\n    startButton.onClick.AddListener(StartGame());\n}",
+    "answer": 3,
+    "explain": "Đưa tên hàm StartGame, không gọi nó. StartGame() sẽ chạy ngay rồi đưa kết quả vào."
+   },
+   {
+    "id": "6-2-b",
+    "type": "blank",
+    "prompt": "Mở màn 1",
+    "code": "SceneManager.____(\"Level1\");",
+    "options": [
+     "LoadScene",
+     "OpenScene",
+     "Play"
+    ],
+    "answer": "LoadScene",
+    "explain": "Tên Scene phải khớp chính xác, kể cả chữ hoa."
+   },
+   {
+    "id": "6-2-c",
+    "type": "choice",
+    "prompt": "Hàm StartGame không hiện trong danh sách On Click. Vì sao?",
+    "code": "void StartGame()\n{\n    SceneManager.LoadScene(\"Level1\");\n}",
+    "options": [
+     "Hàm chưa phải public",
+     "Tên hàm quá dài",
+     "Nút quá nhỏ",
+     "Thiếu Canvas Scaler"
+    ],
+    "answer": "Hàm chưa phải public",
+    "explain": "Inspector chỉ liệt kê hàm public có kiểu tham số được hỗ trợ."
+   },
+   {
+    "id": "6-2-d",
+    "type": "choice",
+    "prompt": "Nhấn nút không có phản ứng gì, On Click đã đúng. Kiểm tra gì tiếp?",
+    "options": [
+     "Có món UI trong suốt che lên nút",
+     "Cỡ chữ của nút",
+     "Tên của Canvas",
+     "Âm lượng"
+    ],
+    "answer": "Có món UI trong suốt che lên nút",
+    "explain": "Một Image trong suốt bật Raycast Target vẫn chặn cú nhấp."
+   },
+   {
+    "id": "6-2-e",
+    "type": "match",
+    "prompt": "Nối nút với việc cần làm",
+    "pairs": [
+     [
+      "Chơi",
+      "LoadScene màn 1"
+     ],
+     [
+      "Tạm dừng",
+      "timeScale = 0"
+     ],
+     [
+      "Chơi tiếp",
+      "timeScale = 1"
+     ],
+     [
+      "Thoát",
+      "Application.Quit"
+     ]
+    ],
+    "explain": "Application.Quit chỉ có tác dụng trong bản build, không đóng Editor."
+   },
+   {
+    "id": "6-2-f",
+    "type": "choice",
+    "prompt": "Vào menu từ màn hình tạm dừng, chơi lại thì game đứng im. Quên gì?",
+    "options": [
+     "Đặt lại Time.timeScale = 1",
+     "Lưu điểm",
+     "Tạo lại Canvas",
+     "Tắt âm thanh"
+    ],
+    "answer": "Đặt lại Time.timeScale = 1",
+    "explain": "timeScale giữ nguyên khi đổi Scene."
+   },
+   {
+    "id": "6-2-g",
+    "type": "order",
+    "prompt": "Sắp xếp để làm nút Chơi",
+    "lines": [
+     "Tạo Button trong Canvas",
+     "Viết hàm public StartGame",
+     "Kéo object có script vào On Click",
+     "Chọn StartGame trong danh sách"
+    ],
+    "explain": "Phải có hàm trước thì mới chọn được."
+   }
+  ]
+ },
+ {
+  "id": "6-3",
+  "intro": [
+   {
+    "title": "Đổi chữ bằng code",
+    "text": "Kéo Text vào ô trong Inspector rồi đổi thuộc tính text.",
+    "code": "using TMPro;\n\n[SerializeField] TextMeshProUGUI scoreText;\n\nscoreText.text = $\"Điểm: {score}\";"
+   },
+   {
+    "title": "Thanh máu",
+    "text": "Image kiểu Filled có fillAmount từ 0 đến 1. Lấy máu hiện tại chia máu tối đa là xong.",
+    "code": "healthBar.fillAmount = (float)health / maxHealth;"
+   },
+   {
+    "title": "Chỉ đổi khi cần",
+    "text": "Cập nhật chữ lúc điểm thay đổi, đừng làm mỗi frame."
+   }
+  ],
+  "questions": [
+   {
+    "id": "6-3-a",
+    "type": "choice",
+    "prompt": "health = 30, maxHealth = 120. fillAmount bằng bao nhiêu?",
+    "code": "healthBar.fillAmount = (float)health / maxHealth;",
+    "options": [
+     "0.25",
+     "30",
+     "4",
+     "0.9"
+    ],
+    "answer": "0.25",
+    "explain": "30 chia 120 bằng 0.25, thanh máu còn một phần tư."
+   },
+   {
+    "id": "6-3-b",
+    "type": "bug",
+    "prompt": "Thanh máu nhảy thẳng từ đầy xuống rỗng. health và maxHealth là int. Dòng nào sai?",
+    "code": "void UpdateBar()\n{\n    health = Mathf.Max(health, 0);\n    bar.fillAmount = health / maxHealth;\n}",
+    "answer": 4,
+    "explain": "Chia hai số int thì 99 / 100 thành 0. Phải ép kiểu: (float)health / maxHealth."
+   },
+   {
+    "id": "6-3-c",
+    "type": "blank",
+    "prompt": "Hiện điểm lên màn hình",
+    "code": "scoreText.____ = \"Điểm: \" + score;",
+    "options": [
+     "text",
+     "name",
+     "value"
+    ],
+    "answer": "text",
+    "explain": "Thuộc tính text viết thường, là nội dung hiển thị."
+   },
+   {
+    "id": "6-3-d",
+    "type": "choice",
+    "prompt": "Nên cập nhật chữ điểm số ở đâu?",
+    "options": [
+     "Trong hàm AddScore",
+     "Trong Update, mỗi frame",
+     "Trong Awake"
+    ],
+    "answer": "Trong hàm AddScore",
+    "explain": "Điểm chỉ đổi khi cộng, nên chỉ cần vẽ lại lúc đó."
+   },
+   {
+    "id": "6-3-e",
+    "type": "match",
+    "prompt": "Nối thông tin với cách hiển thị",
+    "pairs": [
+     [
+      "Máu",
+      "Thanh vơi dần"
+     ],
+     [
+      "Số đạn",
+      "Con số"
+     ],
+     [
+      "Mạng",
+      "Hàng trái tim"
+     ],
+     [
+      "Hồi chiêu",
+      "Vòng tròn quay đầy"
+     ]
+    ],
+    "explain": "Thứ cần liếc nhanh thì dùng hình, cần chính xác thì dùng số."
+   },
+   {
+    "id": "6-3-f",
+    "type": "choice",
+    "prompt": "Muốn đồng hồ hiện 01:05 thay vì 1:5 thì dùng gì?",
+    "options": [
+     "seconds.ToString(\"00\")",
+     "seconds + 0",
+     "Round(seconds)"
+    ],
+    "answer": "seconds.ToString(\"00\")",
+    "explain": "Định dạng 00 thêm số 0 ở trước cho đủ hai chữ số."
+   },
+   {
+    "id": "6-3-g",
+    "type": "choice",
+    "prompt": "scoreText báo NullReferenceException. Thử gì trước?",
+    "art": {
+     "kind": "inspector",
+     "name": "GameManager",
+     "components": [
+      {
+       "name": "Game Manager (Script)",
+       "fields": [
+        [
+         "Score Text",
+         "None"
+        ],
+        [
+         "Max Health",
+         "100"
+        ]
+       ]
+      }
+     ]
+    },
+    "options": [
+     "Kéo Text vào ô Score Text trong Inspector",
+     "Cài lại Unity",
+     "Tăng cỡ chữ",
+     "Đổi màu nền"
+    ],
+    "answer": "Kéo Text vào ô Score Text trong Inspector",
+    "explain": "Ô đang ghi None nghĩa là chưa gán gì cả."
+   }
+  ]
+ },
+ {
+  "id": "6-4",
+  "intro": [
+   {
+    "title": "Ba mảnh của âm thanh",
+    "text": "AudioClip là file nhạc. AudioSource là cái loa. AudioListener là đôi tai, thường gắn sẵn trên camera."
+   },
+   {
+    "title": "Phát hiệu ứng",
+    "text": "PlayOneShot cho nhiều tiếng chồng lên nhau, không cắt tiếng đang phát.",
+    "code": "audioSource.PlayOneShot(coinClip);"
+   },
+   {
+    "title": "Gần nghe to, xa nghe nhỏ",
+    "text": "Kéo Spatial Blend về 1 để âm thanh phát ra từ đúng vị trí trong thế giới 3D."
+   }
+  ],
+  "questions": [
+   {
+    "id": "6-4-a",
+    "type": "match",
+    "prompt": "Nối tên với vai trò",
+    "pairs": [
+     [
+      "AudioClip",
+      "File âm thanh"
+     ],
+     [
+      "AudioSource",
+      "Cái loa"
+     ],
+     [
+      "AudioListener",
+      "Đôi tai"
+     ]
+    ],
+    "explain": "Thiếu một trong ba là im lặng."
+   },
+   {
+    "id": "6-4-b",
+    "type": "blank",
+    "prompt": "Phát tiếng nhặt xu, không cắt ngang tiếng khác",
+    "code": "audioSource.____(coinClip);",
+    "options": [
+     "PlayOneShot",
+     "Stop",
+     "Pause"
+    ],
+    "answer": "PlayOneShot",
+    "explain": "Play() khởi động lại clip, còn PlayOneShot cho các tiếng chồng nhau."
+   },
+   {
+    "id": "6-4-c",
+    "type": "choice",
+    "prompt": "Nhạc nền phát một lần rồi tắt hẳn. Bật gì trên AudioSource?",
+    "art": {
+     "kind": "inspector",
+     "name": "Music",
+     "components": [
+      {
+       "name": "Audio Source",
+       "fields": [
+        [
+         "AudioClip",
+         "theme"
+        ],
+        [
+         "Play On Awake",
+         "Bật"
+        ],
+        [
+         "Loop",
+         "Tắt"
+        ]
+       ]
+      }
+     ]
+    },
+    "options": [
+     "Loop",
+     "Mute",
+     "Spatial Blend",
+     "Bypass Effects"
+    ],
+    "answer": "Loop",
+    "explain": "Loop cho clip lặp lại khi hết."
+   },
+   {
+    "id": "6-4-d",
+    "type": "bug",
+    "prompt": "Nhặt xu không nghe tiếng gì. Dòng nào có vấn đề?",
+    "code": "// AudioSource nằm ngay trên đồng xu\nvoid OnTriggerEnter(Collider other)\n{\n    source.PlayOneShot(coinClip);\n    Destroy(gameObject);\n}",
+    "answer": 5,
+    "explain": "Đồng xu bị xóa thì cái loa cũng mất. Phát bằng loa của object khác, hoặc dùng AudioSource.PlayClipAtPoint."
+   },
+   {
+    "id": "6-4-e",
+    "type": "choice",
+    "prompt": "Console cảnh báo có 2 audio listeners. Vì sao?",
+    "options": [
+     "Có hai camera trong cảnh",
+     "Có hai bài nhạc",
+     "Loa hỏng",
+     "Âm lượng quá to"
+    ],
+    "answer": "Có hai camera trong cảnh",
+    "explain": "Mỗi camera mới thường kèm một AudioListener. Xóa bớt, chỉ giữ một."
+   },
+   {
+    "id": "6-4-f",
+    "type": "choice",
+    "prompt": "Tiếng suối chỉ nên nghe khi lại gần. Chỉnh gì?",
+    "options": [
+     "Spatial Blend về 1 (3D)",
+     "Volume về 0",
+     "Tắt Loop",
+     "Pitch về 3"
+    ],
+    "answer": "Spatial Blend về 1 (3D)",
+    "explain": "Âm thanh 2D nghe to như nhau ở mọi nơi."
+   },
+   {
+    "id": "6-4-g",
+    "type": "choice",
+    "prompt": "Mẹo để tiếng bước chân đỡ nhàm khi lặp lại?",
+    "code": "source.pitch = Random.Range(0.95f, 1.05f);",
+    "options": [
+     "Đổi pitch ngẫu nhiên một chút",
+     "Tăng âm lượng dần",
+     "Phát ngược"
+    ],
+    "answer": "Đổi pitch ngẫu nhiên một chút",
+    "explain": "Chỉ cần lệch 5 đến 10% là tai đã thấy tự nhiên hơn."
+   }
+  ]
+ },
+ {
+  "id": "6-5",
+  "intro": [],
+  "questions": [
+   {
+    "id": "6-5-a",
+    "type": "order",
+    "prompt": "Sắp xếp luồng của một game hoàn chỉnh",
+    "lines": [
+     "Menu chính",
+     "Vào màn chơi",
+     "Thua hoặc thắng",
+     "Hiện bảng kết quả",
+     "Chơi lại hoặc về menu"
+    ],
+    "explain": "Có vòng khép kín này, bản thử nghiệm mới thành một game."
+   },
+   {
+    "id": "6-5-b",
+    "type": "choice",
+    "prompt": "Tạm dừng game bằng Time.timeScale = 0. Hiệu ứng menu dùng Time.deltaTime sẽ ra sao?",
+    "options": [
+     "Đứng im",
+     "Chạy nhanh gấp đôi",
+     "Chạy bình thường"
+    ],
+    "answer": "Đứng im",
+    "explain": "deltaTime thành 0. Menu nên dùng Time.unscaledDeltaTime."
+   },
+   {
+    "id": "6-5-c",
+    "type": "bug",
+    "prompt": "Bảng thua cuộc hiện ngay khi vào game. Dòng nào sai?",
+    "code": "void Start()\n{\n    gameOverPanel.SetActive(true);\n    score = 0;\n}",
+    "answer": 3,
+    "explain": "Lúc bắt đầu phải ẩn đi: SetActive(false)."
+   },
+   {
+    "id": "6-5-d",
+    "type": "match",
+    "prompt": "Nối yêu cầu với công cụ",
+    "pairs": [
+     [
+      "Vừa mọi màn hình",
+      "Canvas Scaler"
+     ],
+     [
+      "Nút bấm được",
+      "EventSystem"
+     ],
+     [
+      "Thanh máu",
+      "Image Filled"
+     ],
+     [
+      "Tiếng nhặt xu",
+      "PlayOneShot"
+     ]
+    ],
+    "explain": "Bốn mảnh này có mặt trong gần như mọi game."
+   },
+   {
+    "id": "6-5-e",
+    "type": "blank",
+    "prompt": "Hiện bảng thắng",
+    "code": "winPanel.____(true);",
+    "options": [
+     "SetActive",
+     "Show",
+     "Enable"
+    ],
+    "answer": "SetActive",
+    "explain": "SetActive bật tắt cả object cùng mọi con của nó."
+   },
+   {
+    "id": "6-5-f",
+    "type": "choice",
+    "prompt": "Người chơi kéo thanh âm lượng. Nên lưu giá trị ở đâu để lần sau mở lại vẫn còn?",
+    "code": "PlayerPrefs.SetFloat(\"volume\", slider.value);",
+    "options": [
+     "PlayerPrefs",
+     "Biến trong Update",
+     "Tên của Slider"
+    ],
+    "answer": "PlayerPrefs",
+    "explain": "PlayerPrefs lưu những cài đặt nhỏ xuống máy."
+   },
+   {
+    "id": "6-5-g",
+    "type": "choice",
+    "prompt": "Bảng thua cuộc đã ẩn. Script gắn trên chính bảng đó có chạy Update không?",
+    "options": [
+     "Không",
+     "Có",
+     "Chỉ chạy một nửa"
+    ],
+    "answer": "Không",
+    "explain": "Object bị tắt thì Update ngừng. Đặt script điều khiển ở object luôn bật."
+   },
+   {
+    "id": "6-5-h",
+    "type": "choice",
+    "prompt": "Chữ tiếng Việt hiện thành ô vuông. Sửa gì?",
+    "options": [
+     "Tạo Font Asset có ký tự tiếng Việt",
+     "Viết không dấu mãi mãi",
+     "Tăng cỡ chữ",
+     "Đổi Canvas"
+    ],
+    "answer": "Tạo Font Asset có ký tự tiếng Việt",
+    "explain": "TextMeshPro chỉ vẽ được ký tự có trong Font Asset."
+   }
+  ]
+ }
+]

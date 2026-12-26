@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LessonScreen } from "@/components/lesson/lesson-screen";
-import { allLessons, READY_LESSONS } from "@/content/course";
+import { allLessons } from "@/content/course";
 import { lessonContents } from "@/content/lessons";
 
 export const dynamicParams = false;
-export const generateStaticParams = () => READY_LESSONS.map((id) => ({ id }));
+export const generateStaticParams = () => allLessons.map(({ id }) => ({ id }));
 
 type Props = { params: Promise<{ id: string }> };
 

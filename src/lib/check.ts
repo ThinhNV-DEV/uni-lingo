@@ -2,6 +2,9 @@ import type { Question } from "@/content/schema";
 
 export type Answer = string | number | string[] | null;
 
+/** Hai dấu ngoặc chỉ khác thụt lề trông y hệt nhau trên nút, nên coi như một. */
+export const sameLine = (a: string, b: string) => a.trim() === b.trim();
+
 export function isComplete(q: Question, a: Answer): boolean {
   return q.type === "order" ? Array.isArray(a) && a.length === q.lines.length : a !== null;
 }
@@ -13,7 +16,7 @@ export function isCorrect(q: Question, a: Answer): boolean {
     case "bug":
       return a === q.answer;
     case "order":
-      return Array.isArray(a) && a.length === q.lines.length && a.every((line, i) => line === q.lines[i]);
+      return Array.isArray(a) && a.length === q.lines.length && a.every((line, i) => sameLine(line, q.lines[i]));
     case "match":
       return a === "matched"; // Bài nối cặp chỉ xong khi mọi cặp đã đúng
   }
@@ -28,7 +31,7 @@ export function solutionOf(q: Question): string {
     case "bug":
       return `Dòng ${q.answer}`;
     case "order":
-      return q.lines.map((l, i) => `${i + 1}. ${l}`).join("  ");
+      return q.lines.map((l, i) => `${i + 1}. ${l.trim()}`).join("  ");
     case "match":
       return q.pairs.map((p) => p.join(": ")).join("  ");
   }

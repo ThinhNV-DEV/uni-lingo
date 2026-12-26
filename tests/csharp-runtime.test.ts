@@ -1,20 +1,9 @@
-import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
+import { loadRunner, type Runner } from "./runner";
 
-// Chạy đúng bản WebAssembly mà trình duyệt tải, không phải bản giả lập.
-type Runner = {
-  Compile(code: string): string;
-  Load(scene: string): string;
-  Step(dt: number, keys: string): string;
-};
 let runner: Runner;
-
 beforeAll(async () => {
-  const url = pathToFileURL(path.resolve("public/csharp/_framework/dotnet.js")).href;
-  const { dotnet } = await import(/* @vite-ignore */ url);
-  const { getAssemblyExports } = await dotnet.create();
-  runner = (await getAssemblyExports("Runner.dll")).Runner;
+  runner = await loadRunner();
 }, 60_000);
 
 const cube = { name: "Cube", shape: "cube", position: [0, 0, 0], script: true };
@@ -101,6 +90,16 @@ describe("vật lý", () => {
     const r = run(100);
     expect(r.logs).toEqual(["Coin"]);
     expect(r.get("Coin")).toBeUndefined();
+  });
+  it("Translate vào tường thì bị đẩy ra", () => {
+    start("void Update() { transform.Translate(Vector3.right * 4 * Time.deltaTime); }", [
+      ground, { ...player, position: [0, 0.5, 0] },
+      { name: "Wall", shape: "cube", position: [3, 1, 0], scale: [0.2, 2, 5], collider: "solid" },
+    ]);
+    const [x, y] = run(200).get("Cube").position;
+    expect(x).toBeGreaterThan(2.3);
+    expect(x).toBeLessThan(2.55);
+    expect(y).toBeCloseTo(0.5, 1);
   });
   it("vật nhanh không xuyên tường mỏng", () => {
     start("void Start() { var rb = GetComponent<Rigidbody>(); rb.useGravity = false; rb.AddForce(Vector3.right * 200, ForceMode.Impulse); }", [

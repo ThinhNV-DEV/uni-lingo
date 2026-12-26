@@ -1,0 +1,603 @@
+[
+ {
+  "id": "2-1",
+  "intro": [
+   {
+    "title": "Biến là chiếc hộp có nhãn",
+    "text": "Hộp có kiểu, tên và giá trị. Kiểu quyết định hộp chứa được gì.",
+    "code": "int score = 0;\nfloat speed = 5.5f;\nstring playerName = \"Cubi\";\nbool isAlive = true;"
+   },
+   {
+    "title": "Nhớ chữ f",
+    "text": "Số thập phân kiểu float phải có chữ f ở cuối. Thiếu nó, C# hiểu là kiểu double và báo lỗi.",
+    "code": "float speed = 5.5f;"
+   },
+   {
+    "title": "Đổi giá trị",
+    "text": "Dấu = nghĩa là bỏ vào hộp, không phải so sánh. score += 10 là cộng thêm 10 vào giá trị đang có.",
+    "code": "score += 10;"
+   }
+  ],
+  "questions": [
+   {
+    "id": "2-1-a",
+    "type": "match",
+    "prompt": "Nối kiểu dữ liệu với thứ nó chứa",
+    "pairs": [
+     [
+      "int",
+      "Số nguyên: 100"
+     ],
+     [
+      "float",
+      "Số thập phân: 5.5f"
+     ],
+     [
+      "string",
+      "Chữ: \"Cubi\""
+     ],
+     [
+      "bool",
+      "Đúng hoặc sai"
+     ]
+    ],
+    "explain": "Bốn kiểu này đủ cho phần lớn script đầu tay."
+   },
+   {
+    "id": "2-1-b",
+    "type": "choice",
+    "prompt": "Nên dùng kiểu nào cho số mạng còn lại của nhân vật?",
+    "options": [
+     "int",
+     "float",
+     "string",
+     "bool"
+    ],
+    "answer": "int",
+    "explain": "Không ai có 2.5 mạng cả. Đếm thứ nguyên vẹn thì dùng int."
+   },
+   {
+    "id": "2-1-c",
+    "type": "bug",
+    "prompt": "Dòng nào không biên dịch được?",
+    "code": "int coins = 3;\nfloat speed = 2.5;\nbool isJumping = false;",
+    "answer": 2,
+    "explain": "2.5 thiếu chữ f. Viết đúng là 2.5f."
+   },
+   {
+    "id": "2-1-d",
+    "type": "choice",
+    "prompt": "Console in ra số mấy?",
+    "code": "int score = 10;\nscore += 5;\nDebug.Log(score);",
+    "options": [
+     "15",
+     "10",
+     "5",
+     "105"
+    ],
+    "answer": "15",
+    "explain": "Bắt đầu từ 10, += 5 cộng thêm 5 thành 15."
+   },
+   {
+    "id": "2-1-e",
+    "type": "blank",
+    "prompt": "Điền kiểu dữ liệu cho tên nhân vật",
+    "code": "____ playerName = \"Cubi\";",
+    "options": [
+     "string",
+     "int",
+     "bool"
+    ],
+    "answer": "string",
+    "explain": "Chữ nằm trong ngoặc kép là kiểu string."
+   },
+   {
+    "id": "2-1-f",
+    "type": "choice",
+    "prompt": "Vì sao viết public trước biến trong script Unity?",
+    "code": "public float speed = 5f;",
+    "options": [
+     "Để chỉnh giá trị ngay trong Inspector",
+     "Để biến chạy nhanh hơn",
+     "Để biến không đổi được",
+     "Để in ra Console"
+    ],
+    "answer": "Để chỉnh giá trị ngay trong Inspector",
+    "explain": "Nhờ vậy bạn thử nhiều tốc độ mà không cần sửa code."
+   },
+   {
+    "id": "2-1-g",
+    "type": "choice",
+    "prompt": "Console in ra gì?",
+    "code": "int score = 7;\nDebug.Log($\"Điểm: {score}\");",
+    "options": [
+     "Điểm: 7",
+     "Điểm: {score}",
+     "score",
+     "7"
+    ],
+    "answer": "Điểm: 7",
+    "explain": "Dấu $ trước chuỗi cho phép nhét giá trị biến vào trong cặp ngoặc nhọn."
+   }
+  ]
+ },
+ {
+  "id": "2-2",
+  "intro": [
+   {
+    "title": "Nếu thì",
+    "text": "Code trong ngoặc nhọn chỉ chạy khi điều kiện trong ngoặc tròn đúng.",
+    "code": "if (health <= 0)\n{\n    Debug.Log(\"Thua rồi!\");\n}"
+   },
+   {
+    "title": "Một dấu bằng hay hai?",
+    "text": "= là gán giá trị. == là so sánh. Nhầm hai dấu này là lỗi kinh điển.",
+    "code": "if (coins == 10) { }"
+   },
+   {
+    "title": "Ghép điều kiện",
+    "text": "&& là và: cả hai phải đúng. || là hoặc: một cái đúng là đủ. ! là phủ định.",
+    "code": "if (hasKey && !isLocked) { }"
+   }
+  ],
+  "questions": [
+   {
+    "id": "2-2-a",
+    "type": "match",
+    "prompt": "Nối ký hiệu với ý nghĩa",
+    "pairs": [
+     [
+      "==",
+      "Bằng nhau"
+     ],
+     [
+      "!=",
+      "Khác nhau"
+     ],
+     [
+      "&&",
+      "Và"
+     ],
+     [
+      "||",
+      "Hoặc"
+     ]
+    ],
+    "explain": "Bốn ký hiệu này xuất hiện trong gần như mọi câu if."
+   },
+   {
+    "id": "2-2-b",
+    "type": "choice",
+    "prompt": "Console in ra gì?",
+    "code": "int health = 1;\nif (health <= 0) Debug.Log(\"Thua rồi\");\nelse Debug.Log(\"Còn sống\");",
+    "options": [
+     "Còn sống",
+     "Thua rồi",
+     "Không in gì",
+     "In cả hai"
+    ],
+    "answer": "Còn sống",
+    "explain": "health là 1, không nhỏ hơn hay bằng 0, nên nhánh else chạy."
+   },
+   {
+    "id": "2-2-c",
+    "type": "bug",
+    "prompt": "Dòng nào sai?",
+    "code": "int coins = 10;\nif (coins = 10)\n{\n    Debug.Log(\"Mở cửa!\");\n}",
+    "answer": 2,
+    "explain": "Muốn so sánh phải viết ==. Một dấu = là gán giá trị."
+   },
+   {
+    "id": "2-2-d",
+    "type": "blank",
+    "prompt": "Cửa chỉ mở khi có chìa khóa VÀ đứng gần cửa",
+    "code": "if (hasKey ____ nearDoor)\n{\n    OpenDoor();\n}",
+    "options": [
+     "&&",
+     "||",
+     "=="
+    ],
+    "answer": "&&",
+    "explain": "&& đòi hỏi cả hai điều kiện cùng đúng."
+   },
+   {
+    "id": "2-2-e",
+    "type": "choice",
+    "prompt": "score là 75. In ra gì?",
+    "code": "if (score >= 90) Debug.Log(\"Giỏi\");\nelse if (score >= 50) Debug.Log(\"Khá\");\nelse Debug.Log(\"Cố lên\");",
+    "options": [
+     "Khá",
+     "Giỏi",
+     "Cố lên",
+     "Khá rồi Cố lên"
+    ],
+    "answer": "Khá",
+    "explain": "C# kiểm tra từ trên xuống và dừng ở điều kiện đúng đầu tiên."
+   },
+   {
+    "id": "2-2-f",
+    "type": "choice",
+    "prompt": "isGrounded là false. Biểu thức !isGrounded có giá trị gì?",
+    "options": [
+     "true",
+     "false",
+     "0",
+     "Báo lỗi"
+    ],
+    "answer": "true",
+    "explain": "Dấu ! đảo ngược: sai thành đúng."
+   },
+   {
+    "id": "2-2-g",
+    "type": "order",
+    "prompt": "Sắp xếp thành đoạn code trừ máu và kiểm tra thua",
+    "lines": [
+     "health -= 10;",
+     "if (health <= 0)",
+     "{",
+     "    GameOver();",
+     "}"
+    ],
+    "explain": "Trừ máu trước, rồi mới kiểm tra còn sống không.",
+    "mono": true
+   }
+  ]
+ },
+ {
+  "id": "2-3",
+  "intro": [
+   {
+    "title": "for: biết trước số lần",
+    "text": "Ba phần trong ngoặc: bắt đầu từ đâu, chạy đến khi nào, mỗi vòng tăng bao nhiêu.",
+    "code": "for (int i = 0; i < 3; i++)\n{\n    Debug.Log(i);\n}"
+   },
+   {
+    "title": "while: lặp tới khi hết đúng",
+    "text": "Nhớ làm điều kiện thay đổi trong vòng lặp. Quên thì vòng lặp chạy mãi, Unity treo cứng.",
+    "code": "while (ammo > 0)\n{\n    ammo--;\n}"
+   },
+   {
+    "title": "foreach: đi qua từng món",
+    "text": "Dùng khi bạn có một danh sách và muốn ghé từng phần tử.",
+    "code": "foreach (string item in bag)\n{\n    Debug.Log(item);\n}"
+   }
+  ],
+  "questions": [
+   {
+    "id": "2-3-a",
+    "type": "choice",
+    "prompt": "Đoạn này in ra những số nào?",
+    "code": "for (int i = 0; i < 3; i++)\n{\n    Debug.Log(i);\n}",
+    "options": [
+     "0 1 2",
+     "1 2 3",
+     "0 1 2 3",
+     "3"
+    ],
+    "answer": "0 1 2",
+    "explain": "i bắt đầu từ 0 và dừng khi không còn nhỏ hơn 3."
+   },
+   {
+    "id": "2-3-b",
+    "type": "blank",
+    "prompt": "Lặp đúng 5 lần",
+    "code": "for (int i = 0; i ____ 5; i++)\n{\n    SpawnCoin();\n}",
+    "options": [
+     "<",
+     "<=",
+     ">"
+    ],
+    "answer": "<",
+    "explain": "Bắt đầu từ 0 thì dùng < 5 cho đúng 5 lần. Dùng <= sẽ thành 6 lần."
+   },
+   {
+    "id": "2-3-c",
+    "type": "choice",
+    "prompt": "Đoạn code này gây ra chuyện gì?",
+    "code": "int health = 10;\nwhile (health > 0)\n{\n    Debug.Log(health);\n}",
+    "options": [
+     "Unity bị treo",
+     "In ra 10",
+     "Bị bỏ qua",
+     "Chạy đúng một lần"
+    ],
+    "answer": "Unity bị treo",
+    "explain": "health không đổi nên điều kiện luôn đúng. Vòng lặp không bao giờ thoát."
+   },
+   {
+    "id": "2-3-d",
+    "type": "match",
+    "prompt": "Nối vòng lặp với lúc nên dùng",
+    "pairs": [
+     [
+      "for",
+      "Biết trước số lần lặp"
+     ],
+     [
+      "while",
+      "Lặp tới khi điều kiện sai"
+     ],
+     [
+      "foreach",
+      "Đi qua từng món trong danh sách"
+     ]
+    ],
+    "explain": "Cả ba đổi qua lại được, nhưng chọn đúng thì code dễ đọc hơn."
+   },
+   {
+    "id": "2-3-e",
+    "type": "choice",
+    "prompt": "total bằng bao nhiêu khi vòng lặp kết thúc?",
+    "code": "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += i;\n}",
+    "options": [
+     "6",
+     "3",
+     "5",
+     "10"
+    ],
+    "answer": "6",
+    "explain": "0 + 1 + 2 + 3 = 6."
+   },
+   {
+    "id": "2-3-f",
+    "type": "bug",
+    "prompt": "Đếm ngược 3, 2, 1 nhưng chạy mãi không dừng. Dòng nào sai?",
+    "code": "int count = 3;\nwhile (count > 0)\n{\n    Debug.Log(count);\n    count++;\n}",
+    "answer": 5,
+    "explain": "Phải là count-- để giảm dần. count++ làm số tăng mãi."
+   },
+   {
+    "id": "2-3-g",
+    "type": "choice",
+    "prompt": "Mảng có 4 phần tử. Phần tử cuối nằm ở vị trí nào?",
+    "options": [
+     "enemies[3]",
+     "enemies[4]",
+     "enemies[0]",
+     "enemies[5]"
+    ],
+    "answer": "enemies[3]",
+    "explain": "Đánh số từ 0 nên phần tử thứ tư là số 3. Gọi enemies[4] sẽ báo IndexOutOfRangeException."
+   }
+  ]
+ },
+ {
+  "id": "2-4",
+  "intro": [
+   {
+    "title": "Hàm là một công thức có tên",
+    "text": "Viết một lần, gọi bao nhiêu lần cũng được. void nghĩa là làm xong không trả gì về.",
+    "code": "void Jump()\n{\n    Debug.Log(\"Nhảy!\");\n}"
+   },
+   {
+    "title": "Tham số là nguyên liệu",
+    "text": "Đưa giá trị khác nhau, hàm làm việc khác nhau.",
+    "code": "void TakeDamage(int amount)\n{\n    health -= amount;\n}\n\nTakeDamage(10);"
+   },
+   {
+    "title": "return trả kết quả về",
+    "text": "Kiểu đứng trước tên hàm cho biết hàm trả về loại gì.",
+    "code": "int Double(int n)\n{\n    return n * 2;\n}"
+   }
+  ],
+  "questions": [
+   {
+    "id": "2-4-a",
+    "type": "choice",
+    "prompt": "Console in ra số mấy?",
+    "code": "int Square(int n) { return n * n; }\n\nvoid Start() { Debug.Log(Square(3)); }",
+    "options": [
+     "9",
+     "6",
+     "3",
+     "33"
+    ],
+    "answer": "9",
+    "explain": "3 được đưa vào n, hàm trả về 3 nhân 3."
+   },
+   {
+    "id": "2-4-b",
+    "type": "blank",
+    "prompt": "Hàm này không trả về gì. Điền từ còn thiếu",
+    "code": "____ Jump()\n{\n    Debug.Log(\"Nhảy!\");\n}",
+    "options": [
+     "void",
+     "return",
+     "int"
+    ],
+    "answer": "void",
+    "explain": "void nghĩa là trống: không có kết quả trả về."
+   },
+   {
+    "id": "2-4-c",
+    "type": "match",
+    "prompt": "Nối từng phần của hàm",
+    "pairs": [
+     [
+      "int",
+      "Kiểu trả về"
+     ],
+     [
+      "Add",
+      "Tên hàm"
+     ],
+     [
+      "(int a, int b)",
+      "Tham số"
+     ],
+     [
+      "return a + b;",
+      "Trả kết quả"
+     ]
+    ],
+    "explain": "Ghép lại thành: int Add(int a, int b) { return a + b; }"
+   },
+   {
+    "id": "2-4-d",
+    "type": "choice",
+    "prompt": "health đang là 100. Sau khi gọi TakeDamage(30) hai lần thì còn bao nhiêu?",
+    "code": "void TakeDamage(int amount)\n{\n    health -= amount;\n}",
+    "options": [
+     "40",
+     "70",
+     "30",
+     "100"
+    ],
+    "answer": "40",
+    "explain": "Mỗi lần gọi trừ 30. Hai lần trừ 60."
+   },
+   {
+    "id": "2-4-e",
+    "type": "bug",
+    "prompt": "Dòng nào sai?",
+    "code": "int GetScore()\n{\n    int score = 50;\n    Debug.Log(score)\n    return score;\n}",
+    "answer": 4,
+    "explain": "Dòng 4 thiếu dấu chấm phẩy ở cuối."
+   },
+   {
+    "id": "2-4-f",
+    "type": "choice",
+    "prompt": "Vì sao nên tách đoạn tính điểm dùng ở ba nơi thành một hàm?",
+    "options": [
+     "Sửa một chỗ là đủ",
+     "Game nhẹ hơn hẳn",
+     "C# bắt buộc như vậy",
+     "Để giấu code"
+    ],
+    "answer": "Sửa một chỗ là đủ",
+    "explain": "Chép code ra ba nơi thì sớm muộn cũng quên sửa một nơi."
+   },
+   {
+    "id": "2-4-g",
+    "type": "choice",
+    "prompt": "Gọi hàm nào là đúng với: void Heal(int amount)?",
+    "options": [
+     "Heal(20);",
+     "Heal;",
+     "Heal(\"20\");",
+     "void Heal(20);"
+    ],
+    "answer": "Heal(20);",
+    "explain": "Đưa vào một số nguyên trong ngoặc tròn. \"20\" trong ngoặc kép là chữ, không phải số."
+   }
+  ]
+ },
+ {
+  "id": "2-5",
+  "intro": [],
+  "questions": [
+   {
+    "id": "2-5-a",
+    "type": "choice",
+    "prompt": "Console in ra gì?",
+    "code": "int hits = 3;\nif (hits >= 3) Debug.Log(\"Combo!\");\nelse Debug.Log(\"Trượt\");",
+    "options": [
+     "Combo!",
+     "Trượt",
+     "Không in gì",
+     "Báo lỗi"
+    ],
+    "answer": "Combo!",
+    "explain": "3 lớn hơn hoặc bằng 3 nên điều kiện đúng."
+   },
+   {
+    "id": "2-5-b",
+    "type": "order",
+    "prompt": "Sắp xếp thành hàm cộng điểm",
+    "lines": [
+     "void AddScore(int points)",
+     "{",
+     "    score += points;",
+     "    Debug.Log(score);",
+     "}"
+    ],
+    "explain": "Cộng trước rồi mới in để thấy số mới nhất.",
+    "mono": true
+   },
+   {
+    "id": "2-5-c",
+    "type": "bug",
+    "prompt": "Máy đếm điểm báo lỗi. Dòng nào sai?",
+    "code": "int score = 0;\nstring bonus = 5;\nscore += 10;\nDebug.Log(score);",
+    "answer": 2,
+    "explain": "5 là số, không bỏ vào hộp string được. Dùng int bonus = 5."
+   },
+   {
+    "id": "2-5-d",
+    "type": "blank",
+    "prompt": "Cộng điểm cho từng đồng xu trong túi",
+    "code": "____ (int coin in coins)\n{\n    score += coin;\n}",
+    "options": [
+     "foreach",
+     "for",
+     "while"
+    ],
+    "answer": "foreach",
+    "explain": "Từ khóa in đi cùng với foreach."
+   },
+   {
+    "id": "2-5-e",
+    "type": "choice",
+    "prompt": "Có mấy đồng xu được tạo ra?",
+    "code": "for (int row = 0; row < 2; row++)\n    for (int col = 0; col < 3; col++)\n        SpawnCoin();",
+    "options": [
+     "6",
+     "4",
+     "5",
+     "2"
+    ],
+    "answer": "6",
+    "explain": "Vòng ngoài chạy 2 lần, mỗi lần vòng trong chạy 3 lần: 2 × 3 = 6."
+   },
+   {
+    "id": "2-5-f",
+    "type": "choice",
+    "prompt": "7 / 2 trong C# bằng bao nhiêu khi cả hai là số nguyên?",
+    "options": [
+     "3",
+     "3.5",
+     "4"
+    ],
+    "answer": "3",
+    "explain": "Chia hai số int thì phần lẻ bị bỏ. Muốn 3.5 phải viết 7f / 2f."
+   },
+   {
+    "id": "2-5-g",
+    "type": "match",
+    "prompt": "Nối lỗi với cách sửa",
+    "pairs": [
+     [
+      "Thiếu ;",
+      "Thêm vào cuối dòng"
+     ],
+     [
+      "if (a = b)",
+      "Đổi thành =="
+     ],
+     [
+      "float x = 1.5;",
+      "Thêm chữ f"
+     ],
+     [
+      "arr[4] khi có 4 phần tử",
+      "Dùng arr[3]"
+     ]
+    ],
+    "explain": "Gần như mọi lỗi của tuần đầu nằm trong bảng này."
+   },
+   {
+    "id": "2-5-h",
+    "type": "choice",
+    "prompt": "Muốn điểm cao nhất chỉ đổi khi phá kỷ lục, điều kiện nào đúng?",
+    "options": [
+     "score > best",
+     "score < best",
+     "score = best",
+     "best > score"
+    ],
+    "answer": "score > best",
+    "explain": "Chỉ ghi đè khi điểm mới lớn hơn kỷ lục cũ."
+   }
+  ]
+ }
+]

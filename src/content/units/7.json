@@ -1,0 +1,570 @@
+[
+ {
+  "id": "7-1",
+  "intro": [
+   {
+    "title": "Hàm biết chờ",
+    "text": "Coroutine là hàm tạm nghỉ được giữa chừng rồi chạy tiếp, trong lúc game vẫn chạy bình thường.",
+    "code": "IEnumerator Blink()\n{\n    Hide();\n    yield return new WaitForSeconds(0.2f);\n    Show();\n}"
+   },
+   {
+    "title": "Phải gọi bằng StartCoroutine",
+    "text": "Gọi Blink() như hàm thường thì không có gì xảy ra.",
+    "code": "StartCoroutine(Blink());"
+   },
+   {
+    "title": "Chờ một frame",
+    "text": "yield return null nghỉ đến frame sau. Hợp cho hiệu ứng mờ dần.",
+    "code": "yield return null;"
+   }
+  ],
+  "questions": [
+   {
+    "id": "7-1-a",
+    "type": "blank",
+    "prompt": "Chờ 2 giây rồi sinh quái",
+    "code": "IEnumerator SpawnLater()\n{\n    yield return new ____(2f);\n    Spawn();\n}",
+    "options": [
+     "WaitForSeconds",
+     "Sleep",
+     "Delay"
+    ],
+    "answer": "WaitForSeconds",
+    "explain": "WaitForSeconds chỉ làm coroutine nghỉ, game không đứng."
+   },
+   {
+    "id": "7-1-b",
+    "type": "bug",
+    "prompt": "Hiệu ứng không bao giờ chạy. Dòng nào sai?",
+    "code": "void Start()\n{\n    Blink();\n}\n\nIEnumerator Blink()\n{\n    yield return new WaitForSeconds(1f);\n}",
+    "answer": 3,
+    "explain": "Phải viết StartCoroutine(Blink())."
+   },
+   {
+    "id": "7-1-c",
+    "type": "choice",
+    "prompt": "Kiểu trả về của coroutine là gì?",
+    "options": [
+     "IEnumerator",
+     "void",
+     "float",
+     "Coroutine[]"
+    ],
+    "answer": "IEnumerator",
+    "explain": "Đừng quên using System.Collections ở đầu file."
+   },
+   {
+    "id": "7-1-d",
+    "type": "choice",
+    "prompt": "Console in theo thứ tự nào?",
+    "code": "void Start()\n{\n    StartCoroutine(Wait());\n    Debug.Log(\"C\");\n}\nIEnumerator Wait()\n{\n    Debug.Log(\"A\");\n    yield return new WaitForSeconds(1f);\n    Debug.Log(\"B\");\n}",
+    "options": [
+     "A C B",
+     "A B C",
+     "B A C",
+     "C A B"
+    ],
+    "answer": "A C B",
+    "explain": "Coroutine in A rồi nghỉ, Start chạy tiếp in C, một giây sau mới tới B."
+   },
+   {
+    "id": "7-1-e",
+    "type": "match",
+    "prompt": "Nối lệnh chờ với ý nghĩa",
+    "pairs": [
+     [
+      "yield return null",
+      "Chờ một frame"
+     ],
+     [
+      "WaitForSeconds(1f)",
+      "Chờ 1 giây trong game"
+     ],
+     [
+      "WaitForSecondsRealtime(1f)",
+      "Chờ 1 giây ngoài đời"
+     ],
+     [
+      "WaitUntil(() => ready)",
+      "Chờ tới khi điều kiện đúng"
+     ]
+    ],
+    "explain": "Menu lúc tạm dừng nên dùng bản Realtime vì timeScale đang là 0."
+   },
+   {
+    "id": "7-1-f",
+    "type": "choice",
+    "prompt": "Object bị tắt bằng SetActive(false). Coroutine của nó thì sao?",
+    "options": [
+     "Dừng hẳn",
+     "Chạy tiếp bình thường",
+     "Tạm nghỉ rồi tự chạy tiếp"
+    ],
+    "answer": "Dừng hẳn",
+    "explain": "Bật object lại, coroutine cũng không tự chạy tiếp. Phải gọi StartCoroutine lần nữa."
+   },
+   {
+    "id": "7-1-g",
+    "type": "order",
+    "prompt": "Sắp xếp coroutine sinh quái mãi mãi",
+    "lines": [
+     "IEnumerator SpawnLoop()",
+     "{",
+     "    while (true)",
+     "    {",
+     "        Spawn();",
+     "        yield return new WaitForSeconds(3f);",
+     "    }",
+     "}"
+    ],
+    "explain": "while (true) ở đây an toàn vì mỗi vòng đều có yield để nghỉ.",
+    "mono": true
+   }
+  ]
+ },
+ {
+  "id": "7-2",
+  "intro": [
+   {
+    "title": "Phát loa thông báo",
+    "text": "Khi nhân vật chết, UI, âm thanh và điểm số đều cần biết. Thay vì gọi từng nơi, nhân vật phát một event, ai quan tâm thì nghe.",
+    "code": "public event Action OnDied;\n\nOnDied?.Invoke();"
+   },
+   {
+    "title": "Đăng ký nghe",
+    "text": "+= để bắt đầu nghe, -= để thôi nghe.",
+    "code": "void OnEnable() { player.OnDied += ShowGameOver; }\nvoid OnDisable() { player.OnDied -= ShowGameOver; }"
+   },
+   {
+    "title": "UnityEvent",
+    "text": "Bản nối được bằng kéo thả trong Inspector, giống On Click của nút bấm.",
+    "code": "[SerializeField] UnityEvent onOpened;"
+   }
+  ],
+  "questions": [
+   {
+    "id": "7-2-a",
+    "type": "choice",
+    "prompt": "Lợi ích lớn nhất của event là gì?",
+    "options": [
+     "Nơi phát không cần biết ai đang nghe",
+     "Game chạy nhanh gấp đôi",
+     "Không cần viết hàm nữa"
+    ],
+    "answer": "Nơi phát không cần biết ai đang nghe",
+    "explain": "Thêm hệ thống thành tích mới mà không phải sửa script nhân vật."
+   },
+   {
+    "id": "7-2-b",
+    "type": "blank",
+    "prompt": "Bắt đầu lắng nghe",
+    "code": "player.OnDied ____ ShowGameOver;",
+    "options": [
+     "+=",
+     "=",
+     "=="
+    ],
+    "answer": "+=",
+    "explain": "+= thêm một người nghe, không đụng tới những người khác."
+   },
+   {
+    "id": "7-2-c",
+    "type": "bug",
+    "prompt": "Đổi màn vài lần thì gặp MissingReferenceException. Dòng nào thiếu sót?",
+    "code": "void OnEnable()  { player.OnDied += ShowGameOver; }\nvoid OnDisable() { }",
+    "answer": 2,
+    "explain": "Quên -= trong OnDisable. Object đã bị xóa mà event vẫn cố gọi nó."
+   },
+   {
+    "id": "7-2-d",
+    "type": "choice",
+    "prompt": "Dấu ? trong OnDied?.Invoke() để làm gì?",
+    "options": [
+     "Không gọi khi chưa có ai nghe",
+     "Gọi ngẫu nhiên",
+     "Hỏi người chơi",
+     "Gọi hai lần"
+    ],
+    "answer": "Không gọi khi chưa có ai nghe",
+    "explain": "Event chưa có người nghe là null, gọi thẳng sẽ lỗi."
+   },
+   {
+    "id": "7-2-e",
+    "type": "match",
+    "prompt": "Nối loại event với đặc điểm",
+    "pairs": [
+     [
+      "event Action",
+      "Viết bằng code, gọn nhẹ"
+     ],
+     [
+      "UnityEvent",
+      "Kéo thả trong Inspector"
+     ],
+     [
+      "event Action<int>",
+      "Gửi kèm một con số"
+     ]
+    ],
+    "explain": "Làm việc với người thiết kế màn chơi thì UnityEvent rất tiện."
+   },
+   {
+    "id": "7-2-f",
+    "type": "order",
+    "prompt": "Sắp xếp để thanh máu tự cập nhật",
+    "lines": [
+     "Khai báo event OnHealthChanged",
+     "Phát event trong TakeDamage",
+     "Thanh máu đăng ký trong OnEnable",
+     "Thanh máu hủy đăng ký trong OnDisable"
+    ],
+    "explain": "Bên phát có trước, bên nghe nối vào sau."
+   },
+   {
+    "id": "7-2-g",
+    "type": "choice",
+    "prompt": "Có ba hàm cùng += vào một event. Phát event một lần thì sao?",
+    "options": [
+     "Cả ba cùng chạy",
+     "Chỉ hàm cuối chạy",
+     "Chỉ hàm đầu chạy"
+    ],
+    "answer": "Cả ba cùng chạy",
+    "explain": "Đó là lý do dùng += chứ không dùng =."
+   }
+  ]
+ },
+ {
+  "id": "7-3",
+  "intro": [
+   {
+    "title": "Dữ liệu tách khỏi object",
+    "text": "ScriptableObject là file dữ liệu trong Project. Một loại kiếm là một file: tên, sát thương, hình.",
+    "code": "[CreateAssetMenu]\npublic class WeaponData : ScriptableObject\n{\n    public string title;\n    public int damage;\n}"
+   },
+   {
+    "title": "Tạo file mới",
+    "text": "Nhấp phải trong Project, chọn Create, rồi chọn tên class. Không cần viết thêm code cho vũ khí mới."
+   },
+   {
+    "title": "Dùng chung",
+    "text": "100 con quái cùng trỏ tới một file dữ liệu. Sửa file, cả trăm con đổi theo.",
+    "code": "[SerializeField] WeaponData weapon;"
+   }
+  ],
+  "questions": [
+   {
+    "id": "7-3-a",
+    "type": "blank",
+    "prompt": "Tạo class chứa dữ liệu",
+    "code": "public class EnemyData : ____\n{\n    public int maxHealth;\n}",
+    "options": [
+     "ScriptableObject",
+     "MonoBehaviour",
+     "GameObject"
+    ],
+    "answer": "ScriptableObject",
+    "explain": "Nó là file dữ liệu, không gắn vào GameObject."
+   },
+   {
+    "id": "7-3-b",
+    "type": "choice",
+    "prompt": "Dòng [CreateAssetMenu] để làm gì?",
+    "code": "[CreateAssetMenu(menuName = \"Game/Weapon\")]",
+    "options": [
+     "Thêm mục vào menu Create",
+     "Tạo menu trong game",
+     "Tự tạo 10 file",
+     "Ẩn class đi"
+    ],
+    "answer": "Thêm mục vào menu Create",
+    "explain": "Nhờ vậy nhấp phải là tạo được file dữ liệu."
+   },
+   {
+    "id": "7-3-c",
+    "type": "match",
+    "prompt": "Nối nhu cầu với chỗ chứa",
+    "pairs": [
+     [
+      "Chỉ số của từng loại kiếm",
+      "ScriptableObject"
+     ],
+     [
+      "Máu hiện tại của một con quái",
+      "MonoBehaviour"
+     ],
+     [
+      "Âm lượng người chơi chọn",
+      "PlayerPrefs"
+     ]
+    ],
+    "explain": "Dữ liệu chung và cố định thì để trong ScriptableObject."
+   },
+   {
+    "id": "7-3-d",
+    "type": "choice",
+    "prompt": "Game có 40 loại vũ khí. Cách nào dễ sống nhất?",
+    "options": [
+     "Một class WeaponData và 40 file dữ liệu",
+     "40 class kế thừa nhau",
+     "Một câu if dài 40 nhánh"
+    ],
+    "answer": "Một class WeaponData và 40 file dữ liệu",
+    "explain": "Người không biết code cũng thêm vũ khí được."
+   },
+   {
+    "id": "7-3-e",
+    "type": "bug",
+    "prompt": "Đánh một con quái, cả bầy cùng mất máu! data là ScriptableObject dùng chung. Dòng nào sai?",
+    "code": "[SerializeField] EnemyData data;\n\nvoid TakeDamage(int amount)\n{\n    data.health -= amount;\n}",
+    "answer": 5,
+    "explain": "Máu hiện tại là của riêng từng con, phải để trong biến của script. File data chỉ giữ máu tối đa."
+   },
+   {
+    "id": "7-3-f",
+    "type": "choice",
+    "prompt": "Sửa ScriptableObject bằng code lúc đang Play trong Editor. Tắt Play thì sao?",
+    "options": [
+     "Giá trị vẫn bị thay đổi",
+     "Tự trở về như cũ"
+    ],
+    "answer": "Giá trị vẫn bị thay đổi",
+    "explain": "Khác với object trong cảnh! Đó là lý do đừng ghi trạng thái lúc chơi vào đây."
+   },
+   {
+    "id": "7-3-g",
+    "type": "order",
+    "prompt": "Sắp xếp để thêm một thanh kiếm mới",
+    "lines": [
+     "Nhấp phải trong Project, chọn Create",
+     "Đặt tên file là FireSword",
+     "Điền sát thương và hình",
+     "Kéo file vào ô Weapon của nhân vật"
+    ],
+    "explain": "Không một dòng code nào."
+   }
+  ]
+ },
+ {
+  "id": "7-4",
+  "intro": [
+   {
+    "title": "Máy trạng thái",
+    "text": "Con quái lúc nào cũng ở đúng một trạng thái: tuần tra, đuổi, hoặc tấn công. enum liệt kê chúng.",
+    "code": "enum State { Patrol, Chase, Attack }\nState state = State.Patrol;"
+   },
+   {
+    "title": "Mỗi trạng thái một việc",
+    "text": "switch chọn việc cần làm. Hết rối với cả chục biến bool.",
+    "code": "switch (state)\n{\n    case State.Patrol: Patrol(); break;\n    case State.Chase: Chase(); break;\n}"
+   },
+   {
+    "title": "Lưu game",
+    "text": "Gom dữ liệu vào một class, đổi thành chữ JSON rồi ghi ra file.",
+    "code": "string json = JsonUtility.ToJson(save);\nFile.WriteAllText(path, json);"
+   }
+  ],
+  "questions": [
+   {
+    "id": "7-4-a",
+    "type": "blank",
+    "prompt": "Khai báo các trạng thái",
+    "code": "____ State { Patrol, Chase, Attack }",
+    "options": [
+     "enum",
+     "class",
+     "switch"
+    ],
+    "answer": "enum",
+    "explain": "enum là danh sách tên cố định, đọc dễ hơn các số 0 1 2."
+   },
+   {
+    "id": "7-4-b",
+    "type": "bug",
+    "prompt": "Con quái vừa tuần tra vừa đuổi. Dòng nào thiếu?",
+    "code": "switch (state)\n{\n    case State.Patrol:\n        Patrol();\n    case State.Chase:\n        Chase();\n        break;\n}",
+    "answer": 4,
+    "explain": "Thiếu break sau Patrol(). Trong C#, thiếu break còn không biên dịch được."
+   },
+   {
+    "id": "7-4-c",
+    "type": "choice",
+    "prompt": "Vì sao dùng enum thay cho ba biến isPatrolling, isChasing, isAttacking?",
+    "options": [
+     "Không thể ở hai trạng thái cùng lúc",
+     "enum chạy trên card đồ họa",
+     "bool không dùng được trong Unity"
+    ],
+    "answer": "Không thể ở hai trạng thái cùng lúc",
+    "explain": "Ba biến bool có thể cùng true do sơ suất, enum thì không."
+   },
+   {
+    "id": "7-4-d",
+    "type": "match",
+    "prompt": "Nối điều kiện với bước chuyển",
+    "pairs": [
+     [
+      "Thấy người chơi",
+      "Tuần tra → Đuổi"
+     ],
+     [
+      "Đứng sát người chơi",
+      "Đuổi → Tấn công"
+     ],
+     [
+      "Mất dấu quá 3 giây",
+      "Đuổi → Tuần tra"
+     ]
+    ],
+    "explain": "Vẽ ra giấy các mũi tên này trước khi viết code."
+   },
+   {
+    "id": "7-4-e",
+    "type": "choice",
+    "prompt": "Lưu cả túi đồ và tiến độ màn chơi thì nên dùng gì?",
+    "code": "string path = Path.Combine(Application.persistentDataPath, \"save.json\");",
+    "options": [
+     "File JSON trong persistentDataPath",
+     "PlayerPrefs cho từng món",
+     "Tên của GameObject"
+    ],
+    "answer": "File JSON trong persistentDataPath",
+    "explain": "PlayerPrefs hợp với vài cài đặt nhỏ, không hợp dữ liệu lớn."
+   },
+   {
+    "id": "7-4-f",
+    "type": "bug",
+    "prompt": "Lưu xong mở ra chỉ thấy {}. Dòng nào thiếu gì đó?",
+    "code": "public class SaveData\n{\n    public int level;\n    public int coins;\n}",
+    "answer": 1,
+    "explain": "JsonUtility cần [System.Serializable] ngay phía trên class thường."
+   },
+   {
+    "id": "7-4-g",
+    "type": "order",
+    "prompt": "Sắp xếp để tải game đã lưu",
+    "lines": [
+     "Kiểm tra file có tồn tại",
+     "Đọc nội dung file",
+     "Đổi JSON thành SaveData",
+     "Đặt lại vị trí và số xu"
+    ],
+    "explain": "Bỏ bước đầu tiên thì lần chơi đầu sẽ lỗi, vì chưa có file nào."
+   }
+  ]
+ },
+ {
+  "id": "7-5",
+  "intro": [],
+  "questions": [
+   {
+    "id": "7-5-a",
+    "type": "order",
+    "prompt": "Sắp xếp một đợt quái",
+    "lines": [
+     "Hiện chữ Đợt 1",
+     "Sinh quái, nghỉ giữa mỗi con",
+     "Chờ tới khi hết quái",
+     "Tăng độ khó",
+     "Bắt đầu đợt tiếp theo"
+    ],
+    "explain": "Cả chuỗi này viết gọn trong một coroutine."
+   },
+   {
+    "id": "7-5-b",
+    "type": "blank",
+    "prompt": "Sinh một con quái tại điểm xuất hiện",
+    "code": "____(enemyPrefab, spawnPoint.position, Quaternion.identity);",
+    "options": [
+     "Instantiate",
+     "Destroy",
+     "AddComponent"
+    ],
+    "answer": "Instantiate",
+    "explain": "Instantiate đúc một bản mới từ Prefab."
+   },
+   {
+    "id": "7-5-c",
+    "type": "choice",
+    "prompt": "Bắn hàng trăm viên đạn, game khựng từng nhịp. Kỹ thuật nào giúp?",
+    "options": [
+     "Object pooling",
+     "Thêm camera",
+     "Tăng timeScale"
+    ],
+    "answer": "Object pooling",
+    "explain": "Dùng lại đạn cũ thay vì tạo và xóa liên tục. Unity có sẵn class ObjectPool."
+   },
+   {
+    "id": "7-5-d",
+    "type": "choice",
+    "prompt": "Có bao nhiêu con quái được sinh ra?",
+    "code": "for (int i = 0; i < 5; i++)\n{\n    Spawn();\n    yield return new WaitForSeconds(0.5f);\n}",
+    "options": [
+     "5",
+     "1",
+     "4",
+     "Vô hạn"
+    ],
+    "answer": "5",
+    "explain": "Vòng for chạy 5 lần, mỗi lần nghỉ nửa giây."
+   },
+   {
+    "id": "7-5-e",
+    "type": "match",
+    "prompt": "Nối vấn đề với giải pháp",
+    "pairs": [
+     [
+      "Quái hành xử lộn xộn",
+      "State machine"
+     ],
+     [
+      "Nhiều nơi cần biết quái chết",
+      "Event"
+     ],
+     [
+      "20 loại quái khác chỉ số",
+      "ScriptableObject"
+     ],
+     [
+      "Chờ giữa các đợt",
+      "Coroutine"
+     ]
+    ],
+    "explain": "Bốn công cụ của chặng này, mỗi cái trị một bệnh."
+   },
+   {
+    "id": "7-5-f",
+    "type": "bug",
+    "prompt": "Đếm quái còn sống bị sai khi quái chết. Dòng nào sai?",
+    "code": "void OnEnemyDied()\n{\n    alive++;\n    if (alive == 0) NextWave();\n}",
+    "answer": 3,
+    "explain": "Quái chết thì phải giảm: alive--."
+   },
+   {
+    "id": "7-5-g",
+    "type": "choice",
+    "prompt": "Viên đạn bay ra khỏi màn hình mà không xóa thì sao?",
+    "options": [
+     "Game chậm dần theo thời gian",
+     "Tự quay lại",
+     "Không ảnh hưởng gì"
+    ],
+    "answer": "Game chậm dần theo thời gian",
+    "explain": "Hàng nghìn viên đạn vô hình vẫn được tính toán mỗi frame."
+   },
+   {
+    "id": "7-5-h",
+    "type": "choice",
+    "prompt": "Muốn đợt sau khó hơn đợt trước, công thức nào hợp lý?",
+    "options": [
+     "count = 3 + wave * 2",
+     "count = 3",
+     "count = 3 - wave"
+    ],
+    "answer": "count = 3 + wave * 2",
+    "explain": "Đợt 1 có 5 con, đợt 2 có 7, tăng đều và dễ chỉnh."
+   }
+  ]
+ }
+]

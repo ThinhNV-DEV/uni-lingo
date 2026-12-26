@@ -1,8 +1,5 @@
-export type Lesson = { id: string; title: string; unit: number; index: number; minutes: number; ready: boolean };
+export type Lesson = { id: string; title: string; unit: number; index: number; minutes: number; boss: boolean };
 export type Unit = { number: number; title: string; summary: string; world: string; color: string; lessons: Lesson[] };
-
-/** Bài đã có nội dung trong src/content/lessons. */
-export const READY_LESSONS = ["1-1"];
 
 const outline: [title: string, world: string, color: string, summary: string, lessons: string[]][] = [
   ["Làm quen với Unity", "Đảo Khởi Đầu", "#6c5ce7", "Biết các cửa sổ của Editor và dựng cảnh đầu tiên.",
@@ -31,18 +28,26 @@ export const units: Unit[] = outline.map(([title, world, color, summary, lessons
   summary,
   lessons: lessons.map((lesson, i) => {
     const id = `${u + 1}-${i + 1}`;
-    return { id, title: lesson, unit: u + 1, index: i + 1, minutes: i === 4 ? 8 : 5, ready: READY_LESSONS.includes(id) };
+    return { id, title: lesson, unit: u + 1, index: i + 1, minutes: i === 4 ? 8 : 5, boss: i === 4 };
   }),
 }));
 
 export const allLessons = units.flatMap((u) => u.lessons);
 
-export type LessonState = "done" | "current" | "soon" | "locked";
+export type LessonState = "done" | "open" | "locked";
 
-/** Bài mở khi bài liền trước đã xong. "soon" là đã mở nhưng chưa soạn nội dung. */
+/**
+ * Bài mở khi bài liền trước đã xong. Trận boss luôn mở để ai biết rồi thì thi vượt:
+ * thắng boss là mở chặng kế tiếp.
+ */
 export function lessonState(id: string, done: Record<string, number>): LessonState {
   if (done[id] !== undefined) return "done";
   const i = allLessons.findIndex((l) => l.id === id);
-  if (i > 0 && done[allLessons[i - 1].id] === undefined) return "locked";
-  return allLessons[i].ready ? "current" : "soon";
+  return i === 0 || allLessons[i].boss || done[allLessons[i - 1].id] !== undefined ? "open" : "locked";
+}
+
+/** Bài nên học tiếp: bài mở đầu tiên sau bài xa nhất đã xong, hết thì quay lại bài còn sót. */
+export function nextLesson(done: Record<string, number>): Lesson | undefined {
+  const furthest = allLessons.findLastIndex((l) => done[l.id] !== undefined);
+  return allLessons.slice(furthest + 1).find((l) => lessonState(l.id, done) === "open") ?? allLessons.find((l) => done[l.id] === undefined);
 }

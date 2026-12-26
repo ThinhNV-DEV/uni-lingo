@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allLessons, lessonState, units } from "@/content/course";
+import { allLessons, lessonState, nextLesson, units } from "@/content/course";
 import { lessonContents } from "@/content/lessons";
 import { shuffle } from "@/lib/shuffle";
 
@@ -24,11 +24,24 @@ describe("nội dung", () => {
   });
 });
 
-it("mở khóa lần lượt", () => {
-  expect(lessonState("1-1", {})).toBe("current");
+it("bài nối cặp không có hai vế phải giống nhau", () => {
+  for (const q of questions) if (q.type === "match") expect(new Set(q.pairs.map((p) => p[1].trim())).size, q.id).toBe(q.pairs.length);
+});
+
+it("mở khóa lần lượt, boss luôn mở để thi vượt", () => {
+  expect(lessonState("1-1", {})).toBe("open");
   expect(lessonState("1-2", {})).toBe("locked");
-  expect(lessonState("1-1", { "1-1": 90 })).toBe("done");
-  expect(lessonState("1-2", { "1-1": 90 })).toBe("soon");
+  expect(lessonState("3-5", {})).toBe("open");
+  expect(lessonState("1-2", { "1-1": 90 })).toBe("open");
+  expect(lessonState("2-1", { "1-5": 90 })).toBe("open");
+});
+
+it("gợi ý bài tiếp theo", () => {
+  expect(nextLesson({})?.id).toBe("1-1");
+  expect(nextLesson({ "1-1": 80 })?.id).toBe("1-2");
+  expect(nextLesson({ "3-5": 80 })?.id).toBe("4-1");
+  expect(nextLesson({ "8-5": 80 })?.id).toBe("1-1");
+  expect(nextLesson(Object.fromEntries(allLessons.map((l) => [l.id, 80])))).toBeUndefined();
 });
 
 it("xáo trộn ổn định, đủ phần tử và luôn khác thứ tự gốc", () => {

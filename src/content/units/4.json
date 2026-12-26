@@ -1,0 +1,658 @@
+[
+ {
+  "id": "4-1",
+  "intro": [
+   {
+    "title": "Giao cho vật lý",
+    "text": "Gắn Rigidbody, object có khối lượng, biết rơi và bị đẩy. Từ lúc đó hãy điều khiển nó qua Rigidbody, đừng dịch Transform trực tiếp."
+   },
+   {
+    "title": "Đẩy bằng AddForce",
+    "text": "ForceMode.Impulse là cú đẩy tức thời, hợp với nhảy. Mặc định là lực đẩy liên tục, hợp với tên lửa.",
+    "code": "rb.AddForce(Vector3.up * 7f, ForceMode.Impulse);"
+   },
+   {
+    "title": "FixedUpdate",
+    "text": "Vật lý chạy theo nhịp riêng, mặc định 50 lần mỗi giây. Lực đẩy liên tục nên đặt ở đây.",
+    "code": "void FixedUpdate()\n{\n    rb.AddForce(Vector3.forward * 10f);\n}"
+   }
+  ],
+  "questions": [
+   {
+    "id": "4-1-a",
+    "type": "choice",
+    "prompt": "Muốn khối đá lơ lửng nhưng vẫn bị đẩy được thì tắt gì?",
+    "art": {
+     "kind": "inspector",
+     "name": "Rock",
+     "components": [
+      {
+       "name": "Rigidbody",
+       "fields": [
+        [
+         "Mass",
+         "5"
+        ],
+        [
+         "Use Gravity",
+         "Bật"
+        ],
+        [
+         "Is Kinematic",
+         "Tắt"
+        ]
+       ]
+      }
+     ]
+    },
+    "options": [
+     "Use Gravity",
+     "Is Kinematic",
+     "Mesh Renderer",
+     "Collider"
+    ],
+    "answer": "Use Gravity",
+    "explain": "Tắt trọng lực thì nó không rơi, còn lực khác vẫn tác động."
+   },
+   {
+    "id": "4-1-b",
+    "type": "blank",
+    "prompt": "Cú nhảy tức thời",
+    "code": "rb.AddForce(Vector3.up * jumpForce, ForceMode.____);",
+    "options": [
+     "Impulse",
+     "Force",
+     "Slow"
+    ],
+    "answer": "Impulse",
+    "explain": "Impulse dồn toàn bộ lực vào một khoảnh khắc."
+   },
+   {
+    "id": "4-1-c",
+    "type": "match",
+    "prompt": "Nối thuộc tính với ý nghĩa",
+    "pairs": [
+     [
+      "Mass",
+      "Khối lượng"
+     ],
+     [
+      "Use Gravity",
+      "Có rơi không"
+     ],
+     [
+      "Is Kinematic",
+      "Chỉ di chuyển bằng code"
+     ],
+     [
+      "Linear Damping",
+      "Lực cản khi bay"
+     ]
+    ],
+    "explain": "Bốn ô này nằm ngay trong component Rigidbody."
+   },
+   {
+    "id": "4-1-d",
+    "type": "choice",
+    "prompt": "Đọc vận tốc hiện tại của Rigidbody trong Unity 6 bằng gì?",
+    "options": [
+     "rb.linearVelocity",
+     "rb.speed",
+     "transform.velocity",
+     "Time.velocity"
+    ],
+    "answer": "rb.linearVelocity",
+    "explain": "Bài hướng dẫn cũ ghi rb.velocity. Từ Unity 6, tên mới là linearVelocity."
+   },
+   {
+    "id": "4-1-e",
+    "type": "choice",
+    "prompt": "Quả tạ 100 kg và quả bóng 1 kg rơi cùng lúc, không có lực cản. Cái nào chạm đất trước?",
+    "options": [
+     "Cùng lúc",
+     "Quả tạ",
+     "Quả bóng"
+    ],
+    "answer": "Cùng lúc",
+    "explain": "Trọng lực kéo mọi vật với gia tốc như nhau, trong Unity cũng như ngoài đời."
+   },
+   {
+    "id": "4-1-f",
+    "type": "bug",
+    "prompt": "Tên lửa bay lúc nhanh lúc chậm tùy máy. Dòng nào nên sửa?",
+    "code": "Rigidbody rb;\n\nvoid Update()\n{\n    rb.AddForce(Vector3.up * 20f);\n}",
+    "answer": 3,
+    "explain": "Lực đẩy liên tục nên nằm trong FixedUpdate để nhịp luôn đều."
+   },
+   {
+    "id": "4-1-g",
+    "type": "choice",
+    "prompt": "Bệ thang máy chạy lên xuống theo code, không bị người chơi đè lún. Bật gì?",
+    "options": [
+     "Is Kinematic",
+     "Use Gravity",
+     "Is Trigger"
+    ],
+    "answer": "Is Kinematic",
+    "explain": "Kinematic đẩy được vật khác nhưng không bị lực nào đẩy lại."
+   }
+  ]
+ },
+ {
+  "id": "4-2",
+  "intro": [
+   {
+    "title": "Collider là khung vô hình",
+    "text": "Nó quyết định vật chạm nhau ở đâu. Hình đơn giản như Box, Sphere, Capsule chạy nhanh hơn Mesh Collider."
+   },
+   {
+    "title": "Biết khi nào chạm",
+    "text": "Unity gọi OnCollisionEnter lúc hai vật vừa va vào nhau. Cần Collider ở cả hai và ít nhất một Rigidbody.",
+    "code": "void OnCollisionEnter(Collision collision)\n{\n    Debug.Log(collision.gameObject.name);\n}"
+   },
+   {
+    "title": "Chạm vào ai?",
+    "text": "Gắn Tag cho object rồi so bằng CompareTag.",
+    "code": "if (collision.gameObject.CompareTag(\"Enemy\")) { }"
+   }
+  ],
+  "questions": [
+   {
+    "id": "4-2-a",
+    "type": "choice",
+    "prompt": "Hai khối đều có Collider nhưng không khối nào có Rigidbody. OnCollisionEnter có chạy không?",
+    "options": [
+     "Không",
+     "Có",
+     "Chỉ chạy lần đầu"
+    ],
+    "answer": "Không",
+    "explain": "Phải có ít nhất một bên là Rigidbody."
+   },
+   {
+    "id": "4-2-b",
+    "type": "match",
+    "prompt": "Nối hàm với thời điểm",
+    "pairs": [
+     [
+      "OnCollisionEnter",
+      "Vừa chạm"
+     ],
+     [
+      "OnCollisionStay",
+      "Đang chạm"
+     ],
+     [
+      "OnCollisionExit",
+      "Vừa rời nhau"
+     ]
+    ],
+    "explain": "Muốn biết nhân vật có đứng trên đất không, dùng Enter và Exit."
+   },
+   {
+    "id": "4-2-c",
+    "type": "blank",
+    "prompt": "Kiểm tra có chạm kẻ địch không",
+    "code": "if (collision.gameObject.____(\"Enemy\"))\n{\n    TakeDamage(10);\n}",
+    "options": [
+     "CompareTag",
+     "FindTag",
+     "GetTag"
+    ],
+    "answer": "CompareTag",
+    "explain": "Nhớ gắn Tag Enemy cho kẻ địch trong Inspector, viết đúng chữ hoa."
+   },
+   {
+    "id": "4-2-d",
+    "type": "choice",
+    "prompt": "Collider nào hợp với nhân vật hình người?",
+    "options": [
+     "Capsule Collider",
+     "Mesh Collider",
+     "Box Collider",
+     "Terrain Collider"
+    ],
+    "answer": "Capsule Collider",
+    "explain": "Đáy tròn của viên nhộng giúp nhân vật không vấp vào gờ nhỏ."
+   },
+   {
+    "id": "4-2-e",
+    "type": "bug",
+    "prompt": "Hàm không bao giờ được gọi. Dòng nào sai?",
+    "code": "void OnCollisionEnter(Collider other)\n{\n    Debug.Log(\"Chạm!\");\n}",
+    "answer": 1,
+    "explain": "OnCollisionEnter nhận Collision. Collider là tham số của OnTriggerEnter."
+   },
+   {
+    "id": "4-2-f",
+    "type": "choice",
+    "prompt": "Quả bóng rơi xuống sàn mà không nảy. Thêm gì?",
+    "options": [
+     "Physics Material có Bounciness",
+     "AudioSource",
+     "Thêm một Rigidbody nữa",
+     "Đổi màu bóng"
+    ],
+    "answer": "Physics Material có Bounciness",
+    "explain": "Physics Material chỉnh độ nảy và ma sát, gắn vào Collider."
+   },
+   {
+    "id": "4-2-g",
+    "type": "order",
+    "prompt": "Sắp xếp để mất máu khi chạm gai",
+    "lines": [
+     "Gắn Collider cho gai",
+     "Đặt Tag của gai là Spike",
+     "Viết OnCollisionEnter trong script Player",
+     "Kiểm tra CompareTag rồi trừ máu"
+    ],
+    "explain": "Chuẩn bị trong Editor trước, code sau."
+   }
+  ]
+ },
+ {
+  "id": "4-3",
+  "intro": [
+   {
+    "title": "Đi xuyên qua nhưng vẫn biết",
+    "text": "Tích Is Trigger trên Collider: vật không còn cản đường, chỉ báo cho bạn biết có ai bước vào.",
+    "art": {
+     "kind": "inspector",
+     "name": "Coin",
+     "components": [
+      {
+       "name": "Sphere Collider",
+       "fields": [
+        [
+         "Is Trigger",
+         "Bật"
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "OnTriggerEnter",
+    "text": "other là Collider của kẻ vừa bước vào.",
+    "code": "void OnTriggerEnter(Collider other)\n{\n    if (other.CompareTag(\"Player\"))\n        Destroy(gameObject);\n}"
+   },
+   {
+    "title": "Destroy",
+    "text": "Xóa một object khỏi cảnh. gameObject viết thường là chính object đang gắn script.",
+    "code": "Destroy(gameObject);"
+   }
+  ],
+  "questions": [
+   {
+    "id": "4-3-a",
+    "type": "choice",
+    "prompt": "Vật nào nên dùng Trigger thay vì va chạm thường?",
+    "options": [
+     "Đồng xu",
+     "Mặt đất",
+     "Bức tường",
+     "Cái bàn"
+    ],
+    "answer": "Đồng xu",
+    "explain": "Nhân vật cần đi xuyên qua đồng xu, không bị nó chặn lại."
+   },
+   {
+    "id": "4-3-b",
+    "type": "blank",
+    "prompt": "Nhặt xong thì đồng xu biến mất",
+    "code": "void OnTriggerEnter(Collider other)\n{\n    ____(gameObject);\n}",
+    "options": [
+     "Destroy",
+     "Remove",
+     "Hide"
+    ],
+    "answer": "Destroy",
+    "explain": "Script nằm trên đồng xu nên gameObject chính là đồng xu."
+   },
+   {
+    "id": "4-3-c",
+    "type": "choice",
+    "prompt": "Nhân vật chạm đồng xu nhưng bị chặn lại như đâm vào đá. Quên gì?",
+    "art": {
+     "kind": "inspector",
+     "name": "Coin",
+     "components": [
+      {
+       "name": "Sphere Collider",
+       "fields": [
+        [
+         "Is Trigger",
+         "Tắt"
+        ]
+       ]
+      },
+      {
+       "name": "Coin (Script)",
+       "fields": []
+      }
+     ]
+    },
+    "options": [
+     "Tích Is Trigger",
+     "Gắn AudioSource",
+     "Đổi Scale",
+     "Đặt lại tên"
+    ],
+    "answer": "Tích Is Trigger",
+    "explain": "Chưa bật Is Trigger thì đồng xu vẫn là vật cứng."
+   },
+   {
+    "id": "4-3-d",
+    "type": "bug",
+    "prompt": "Nhặt xu thì nhân vật biến mất! Dòng nào sai?",
+    "code": "// Script gắn trên đồng xu\nvoid OnTriggerEnter(Collider other)\n{\n    score++;\n    Destroy(other.gameObject);\n}",
+    "answer": 5,
+    "explain": "other là nhân vật vừa bước vào. Muốn xóa đồng xu thì viết Destroy(gameObject)."
+   },
+   {
+    "id": "4-3-e",
+    "type": "match",
+    "prompt": "Nối tình huống với loại va chạm",
+    "pairs": [
+     [
+      "Vùng khí độc",
+      "Trigger, trừ máu dần"
+     ],
+     [
+      "Sàn nhà",
+      "Collision, đỡ nhân vật"
+     ],
+     [
+      "Vạch đích",
+      "Trigger, báo thắng"
+     ],
+     [
+      "Thùng gỗ",
+      "Collision, bị đẩy đi"
+     ]
+    ],
+    "explain": "Cần cản đường thì Collision, chỉ cần biết có người thì Trigger."
+   },
+   {
+    "id": "4-3-f",
+    "type": "choice",
+    "prompt": "Destroy(gameObject, 2f) làm gì?",
+    "options": [
+     "Xóa object sau 2 giây",
+     "Xóa hai object",
+     "Thu nhỏ hai lần rồi xóa"
+    ],
+    "answer": "Xóa object sau 2 giây",
+    "explain": "Hợp cho viên đạn: tự biến mất sau vài giây để cảnh không đầy rác."
+   },
+   {
+    "id": "4-3-g",
+    "type": "order",
+    "prompt": "Sắp xếp để làm vùng hồi máu",
+    "lines": [
+     "Tạo khối trong suốt trên sàn",
+     "Bật Is Trigger trên Collider",
+     "Viết OnTriggerStay để cộng máu",
+     "Kiểm tra chỉ cộng cho Player"
+    ],
+    "explain": "Stay chạy liên tục trong lúc còn đứng trong vùng."
+   }
+  ]
+ },
+ {
+  "id": "4-4",
+  "intro": [
+   {
+    "title": "Bắn một tia vô hình",
+    "text": "Physics.Raycast bắn tia từ một điểm theo một hướng, trả về true nếu trúng Collider nào đó.",
+    "code": "bool hitSomething = Physics.Raycast(origin, direction, 10f);"
+   },
+   {
+    "title": "Trúng cái gì?",
+    "text": "Thêm out RaycastHit để biết trúng ai, ở đâu, cách bao xa.",
+    "code": "if (Physics.Raycast(origin, direction, out RaycastHit hit, 10f))\n{\n    Debug.Log(hit.collider.name);\n}"
+   },
+   {
+    "title": "Vẽ tia ra để nhìn",
+    "text": "Tia vô hình nên rất khó đoán lỗi. Debug.DrawRay vẽ nó trong Scene view.",
+    "code": "Debug.DrawRay(origin, direction * 10f, Color.red);"
+   }
+  ],
+  "questions": [
+   {
+    "id": "4-4-a",
+    "type": "choice",
+    "prompt": "Cách nào hợp để kiểm tra nhân vật có đang đứng trên đất?",
+    "options": [
+     "Bắn tia ngắn xuống dưới chân",
+     "Bắn tia lên trời",
+     "Đếm số frame",
+     "Kiểm tra màu sàn"
+    ],
+    "answer": "Bắn tia ngắn xuống dưới chân",
+    "explain": "Trúng đất trong khoảng ngắn nghĩa là đang đứng."
+   },
+   {
+    "id": "4-4-b",
+    "type": "blank",
+    "prompt": "Bắn tia về phía trước 50 mét",
+    "code": "if (Physics.____(transform.position, transform.forward, out RaycastHit hit, 50f))\n{\n    Debug.Log(hit.distance);\n}",
+    "options": [
+     "Raycast",
+     "Shoot",
+     "Line"
+    ],
+    "answer": "Raycast",
+    "explain": "Raycast nghĩa là chiếu tia."
+   },
+   {
+    "id": "4-4-c",
+    "type": "match",
+    "prompt": "Nối thông tin với RaycastHit",
+    "pairs": [
+     [
+      "hit.point",
+      "Điểm bị trúng"
+     ],
+     [
+      "hit.distance",
+      "Khoảng cách"
+     ],
+     [
+      "hit.collider",
+      "Vật bị trúng"
+     ],
+     [
+      "hit.normal",
+      "Hướng bề mặt"
+     ]
+    ],
+    "explain": "hit.point hay dùng để đặt vết đạn, hit.normal để xoay vết đạn cho khớp tường."
+   },
+   {
+    "id": "4-4-d",
+    "type": "choice",
+    "prompt": "Tia dài 5 mét, bức tường cách 8 mét. Raycast trả về gì?",
+    "code": "Physics.Raycast(origin, transform.forward, 5f);",
+    "options": [
+     "false",
+     "true",
+     "8",
+     "null"
+    ],
+    "answer": "false",
+    "explain": "Tia không với tới tường nên không trúng gì."
+   },
+   {
+    "id": "4-4-e",
+    "type": "choice",
+    "prompt": "Tia bắn từ nhân vật nên bỏ qua chính nhân vật và đồng đội. Dùng gì để lọc?",
+    "options": [
+     "LayerMask",
+     "Material",
+     "Tag của camera",
+     "Scale"
+    ],
+    "answer": "LayerMask",
+    "explain": "LayerMask cho biết tia chỉ được trúng những layer nào."
+   },
+   {
+    "id": "4-4-f",
+    "type": "bug",
+    "prompt": "Báo lỗi khi bắn vào khoảng không. Dòng nào nguy hiểm?",
+    "code": "Physics.Raycast(pos, dir, out RaycastHit hit, 20f);\nDebug.Log(hit.collider.name);",
+    "answer": 2,
+    "explain": "Không trúng gì thì hit.collider là null. Hãy đặt Raycast trong câu if."
+   },
+   {
+    "id": "4-4-g",
+    "type": "choice",
+    "prompt": "transform.forward là hướng nào?",
+    "options": [
+     "Hướng object đang nhìn tới",
+     "Luôn là hướng bắc",
+     "Hướng lên trên",
+     "Hướng về camera"
+    ],
+    "answer": "Hướng object đang nhìn tới",
+    "explain": "Khác với Vector3.forward cố định, transform.forward xoay theo object."
+   }
+  ]
+ },
+ {
+  "id": "4-5",
+  "intro": [],
+  "questions": [
+   {
+    "id": "4-5-a",
+    "type": "choice",
+    "prompt": "Nhân vật nhảy được cả khi đang ở trên không. Cần thêm gì?",
+    "code": "if (Keyboard.current.spaceKey.wasPressedThisFrame)\n    rb.AddForce(Vector3.up * 7f, ForceMode.Impulse);",
+    "options": [
+     "Kiểm tra đang chạm đất trước khi nhảy",
+     "Tăng khối lượng",
+     "Tắt trọng lực",
+     "Đổi Collider thành Trigger"
+    ],
+    "answer": "Kiểm tra đang chạm đất trước khi nhảy",
+    "explain": "Một biến bool grounded là đủ."
+   },
+   {
+    "id": "4-5-b",
+    "type": "bug",
+    "prompt": "Xu không biến mất khi nhặt. Dòng nào sai?",
+    "code": "void OnTriggerEnter(Collision other)\n{\n    if (other.gameObject.CompareTag(\"Player\"))\n        Destroy(gameObject);\n}",
+    "answer": 1,
+    "explain": "OnTriggerEnter nhận Collider, không phải Collision."
+   },
+   {
+    "id": "4-5-c",
+    "type": "match",
+    "prompt": "Chọn đúng công cụ",
+    "pairs": [
+     [
+      "Đồng xu",
+      "Is Trigger"
+     ],
+     [
+      "Nhảy",
+      "AddForce Impulse"
+     ],
+     [
+      "Ngắm bắn",
+      "Raycast"
+     ],
+     [
+      "Sàn di động",
+      "Is Kinematic"
+     ]
+    ],
+    "explain": "Bốn công cụ, đủ cho phần lớn game hành động."
+   },
+   {
+    "id": "4-5-d",
+    "type": "choice",
+    "prompt": "Vì sao đồng xu này không nhặt được?",
+    "art": {
+     "kind": "inspector",
+     "name": "Coin",
+     "components": [
+      {
+       "name": "Transform",
+       "fields": []
+      },
+      {
+       "name": "Mesh Renderer",
+       "fields": []
+      },
+      {
+       "name": "Coin (Script)",
+       "fields": []
+      }
+     ]
+    },
+    "options": [
+     "Thiếu Collider",
+     "Thiếu Rigidbody trên đồng xu",
+     "Position sai",
+     "Tên phải viết thường"
+    ],
+    "answer": "Thiếu Collider",
+    "explain": "Không có Collider thì không có gì để chạm. Rigidbody đã có sẵn bên phía Player."
+   },
+   {
+    "id": "4-5-e",
+    "type": "blank",
+    "prompt": "Đi bằng vật lý, giữ nguyên tốc độ rơi",
+    "code": "Vector3 v = rb.linearVelocity;\nv.x = speed;\nrb.____ = v;",
+    "options": [
+     "linearVelocity",
+     "position",
+     "mass"
+    ],
+    "answer": "linearVelocity",
+    "explain": "Lấy vận tốc ra, sửa x, gán lại. y giữ nguyên nên nhân vật vẫn rơi bình thường."
+   },
+   {
+    "id": "4-5-f",
+    "type": "choice",
+    "prompt": "Viên đạn bay quá nhanh, xuyên qua tường mỏng. Thử đổi gì trên Rigidbody?",
+    "options": [
+     "Collision Detection thành Continuous",
+     "Mass thành 0",
+     "Use Gravity",
+     "Interpolate thành None"
+    ],
+    "answer": "Collision Detection thành Continuous",
+    "explain": "Continuous kiểm tra cả quãng đường giữa hai nhịp vật lý, không chỉ điểm đầu và cuối."
+   },
+   {
+    "id": "4-5-g",
+    "type": "order",
+    "prompt": "Sắp xếp để làm xu có tính điểm",
+    "lines": [
+     "Tạo xu, bật Is Trigger",
+     "Gắn Tag Player cho nhân vật",
+     "Cộng điểm trong OnTriggerEnter",
+     "Destroy đồng xu",
+     "Kéo xu thành Prefab, rải khắp màn"
+    ],
+    "explain": "Một đồng xu chạy đúng rồi mới nhân bản."
+   },
+   {
+    "id": "4-5-h",
+    "type": "choice",
+    "prompt": "Đọc phím nhảy trong Update rồi đẩy lực trong FixedUpdate. Vì sao tách ra?",
+    "options": [
+     "Phím đọc mỗi frame, vật lý chạy nhịp riêng",
+     "Vì C# bắt buộc",
+     "Để code dài hơn",
+     "Vì Update không thấy Rigidbody"
+    ],
+    "answer": "Phím đọc mỗi frame, vật lý chạy nhịp riêng",
+    "explain": "Đọc phím trong FixedUpdate có thể hụt cú nhấn."
+   }
+  ]
+ }
+]

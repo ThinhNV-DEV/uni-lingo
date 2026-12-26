@@ -1,12 +1,13 @@
 "use client";
 
-import { Check, Heart, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Question } from "@/content/schema";
 import { isComplete, isCorrect, solutionOf, type Answer } from "@/lib/check";
 import { regenHearts, useProgress } from "@/lib/progress";
 import { play } from "@/lib/sound";
-import { Cubi } from "../cubi";
+import { Cubi, type Hat } from "../art/cubi";
+import { Icon } from "../art/icon";
 import { useStats } from "../shell";
 import { Bar, Button, ButtonLink } from "../ui";
 import { QuestionView } from "./question-view";
@@ -28,9 +29,12 @@ type Props = {
   onFinish: (score: number) => number;
   exitHref: string;
   onExit?: () => void;
+  hat?: Hat;
+  /** Hiện thêm ở màn hoàn thành, ví dụ lời mời sang xưởng. */
+  after?: React.ReactNode;
 };
 
-export function Player({ questions, usesHearts, onCorrect, onFinish, exitHref, onExit }: Props) {
+export function Player({ questions, usesHearts, onCorrect, onFinish, exitHref, onExit, hat, after }: Props) {
   // Câu sai được đẩy xuống cuối hàng đợi để làm lại
   const [queue, setQueue] = useState(questions);
   const [index, setIndex] = useState(0);
@@ -96,18 +100,18 @@ export function Player({ questions, usesHearts, onCorrect, onFinish, exitHref, o
 
   if (outcome) {
     return (
-      <Finish mood="cheer" title={outcome.score === 100 ? "Hoàn hảo!" : "Xong bài rồi!"}>
+      <Finish hat={hat} mood="cheer" title={outcome.score === 100 ? "Hoàn hảo!" : "Xong bài rồi!"}>
         <dl className="my-8 flex justify-center gap-4">
-          <div className="w-36 rounded-3xl bg-brand-soft p-4 text-brand-ink"><dt className="font-bold">XP</dt><dd className="text-3xl font-black">+{outcome.xp}</dd></div>
-          <div className="w-36 rounded-3xl bg-good-soft p-4 text-good-ink"><dt className="font-bold">Đúng lần đầu</dt><dd className="text-3xl font-black">{outcome.score}%</dd></div>
+          <div className="w-36 rounded-2xl bg-brand-soft p-4 text-brand-ink"><dt className="font-bold">XP</dt><dd className="text-3xl font-bold">+{outcome.xp}</dd></div>
+          <div className="w-36 rounded-2xl bg-good-soft p-4 text-good-ink"><dt className="font-bold">Đúng lần đầu</dt><dd className="text-3xl font-bold">{outcome.score}%</dd></div>
         </dl>
-        <ExitButton href={exitHref} onExit={onExit}>Tiếp tục</ExitButton>
+        <div className="space-y-3">{after}<ExitButton href={exitHref} onExit={onExit} tone={after ? "plain" : undefined}>Tiếp tục</ExitButton></div>
       </Finish>
     );
   }
   if (outOfHearts || (usesHearts && hydrated && hearts === 0 && !result)) {
     return (
-      <Finish mood="sad" title="Hết tim rồi">
+      <Finish hat={hat} mood="sad" title="Hết tim rồi">
         <p className="mt-3 mb-8 text-muted">Ôn lại câu sai để nhận một tim, hoặc chờ: cứ 30 phút hồi một tim.</p>
         <div className="flex flex-col gap-3">
           <ButtonLink href="/practice">Ôn tập nhận tim</ButtonLink>
@@ -122,12 +126,18 @@ export function Player({ questions, usesHearts, onCorrect, onFinish, exitHref, o
       <header className="mx-auto flex w-full max-w-3xl items-center gap-4 px-4 py-5">
         <button type="button" aria-label="Thoát" className="grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:text-ink" onClick={() => dialog.current?.showModal()}><X /></button>
         <Bar value={solved / questions.length} label="Tiến độ bài học" className="bg-good" />
-        {usesHearts && <span className="flex items-center gap-1.5 font-black text-bad-ink"><Heart size={22} aria-label="Tim" /> {hearts}</span>}
+        {usesHearts && <span className="flex items-center gap-1.5 font-bold text-bad-ink"><Icon name="heart" size={26} label="Tim" /> {hearts}</span>}
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-2 pb-56">
-        <p className="font-extrabold text-brand-ink">{index >= questions.length ? "Làm lại câu sai" : KIND[question.type]}</p>
-        <h1 className="mt-1 mb-7 text-2xl leading-snug font-black text-balance">{question.prompt}</h1>
+        <div className="mb-7 flex items-end gap-3">
+          <Cubi hat={hat} mood={result === "right" ? "cheer" : result === "wrong" ? "sad" : "happy"} className="w-20 shrink-0 sm:w-28" />
+          <div className="relative min-w-0 flex-1 rounded-2xl border-2 border-line bg-card px-4 py-3">
+            <svg viewBox="0 0 14 20" width="14" height="20" aria-hidden className="absolute bottom-5 -left-[13px]"><path d="M14 1 1 13l13 5" fill="var(--card)" stroke="var(--line)" strokeWidth="2" /></svg>
+            <p className="text-sm font-semibold text-muted">{index >= questions.length ? "Làm lại câu sai" : KIND[question.type]}</p>
+            <h1 className="text-xl leading-snug font-bold text-balance wrap-anywhere sm:text-2xl">{question.prompt}</h1>
+          </div>
+        </div>
         <QuestionView key={index} question={question} answer={answer} onAnswer={setAnswer} locked={result !== null} />
       </main>
 
@@ -136,9 +146,9 @@ export function Player({ questions, usesHearts, onCorrect, onFinish, exitHref, o
           <div role="status" className="flex-1">
             {result && (
               <div className={`flex gap-3 ${result === "right" ? "text-good-ink" : "text-bad-ink"}`}>
-                {result === "right" ? <Check strokeWidth={4} className="mt-0.5 shrink-0" /> : <X strokeWidth={4} className="mt-0.5 shrink-0" />}
+                {result === "right" ? <Icon name="check" size={28} /> : <X strokeWidth={4} className="mt-0.5 shrink-0" />}
                 <div>
-                  <p className="text-lg font-black">{result === "right" ? "Chính xác!" : `Đáp án đúng: ${solutionOf(question)}`}</p>
+                  <p className="text-lg font-bold">{result === "right" ? "Chính xác!" : `Đáp án đúng: ${solutionOf(question)}`}</p>
                   <p className="text-ink">{question.explain}</p>
                 </div>
               </div>
@@ -150,9 +160,9 @@ export function Player({ questions, usesHearts, onCorrect, onFinish, exitHref, o
         </div>
       </footer>
 
-      <dialog ref={dialog} className="m-auto w-[min(24rem,calc(100%-2rem))] rounded-3xl bg-card p-6 text-center text-ink backdrop:bg-black/50">
+      <dialog ref={dialog} className="m-auto w-[min(24rem,calc(100%-2rem))] rounded-2xl bg-card p-6 text-center text-ink backdrop:bg-black/50">
         <Cubi mood="sad" className="mx-auto w-24" />
-        <h2 className="mt-4 text-xl font-black">Thoát bài học?</h2>
+        <h2 className="mt-4 text-xl font-bold">Thoát bài học?</h2>
         <p className="mt-1 mb-6 text-muted">Tiến độ của bài này sẽ không được lưu.</p>
         <div className="flex flex-col gap-3">
           <Button onClick={() => dialog.current?.close()}>Học tiếp</Button>
@@ -167,11 +177,11 @@ function ExitButton({ href, onExit, tone, children }: { href: string; onExit?: (
   return onExit ? <Button tone={tone} className="w-full" onClick={onExit}>{children}</Button> : <ButtonLink href={href} tone={tone} className="w-full">{children}</ButtonLink>;
 }
 
-function Finish({ mood, title, children }: { mood: "cheer" | "sad"; title: string; children: React.ReactNode }) {
+function Finish({ mood, hat, title, children }: { mood: "cheer" | "sad"; hat?: Hat; title: string; children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10 text-center">
-      <Cubi mood={mood} className="mx-auto mb-6 w-40" />
-      <h1 className="text-3xl font-black">{title}</h1>
+      <Cubi mood={mood} hat={hat} className="mx-auto mb-6 w-48" />
+      <h1 className="text-3xl font-bold">{title}</h1>
       {children}
     </main>
   );

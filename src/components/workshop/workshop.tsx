@@ -8,7 +8,7 @@ import { CsharpRuntime, explainDiagnostic, explainRuntimeError, RuntimeHungError
 import { useProgress } from "@/lib/progress";
 import { play } from "@/lib/sound";
 import { useHydrated } from "@/lib/use-hydrated";
-import { Cubi } from "../cubi";
+import { Cubi, UNIT_HATS } from "../art/cubi";
 import { Bar, Button, PageTitle } from "../ui";
 import { CodeEditor } from "./code-editor";
 import { GameView, previewOf, type GameHandle } from "./game-view";
@@ -50,11 +50,11 @@ export function Workshop() {
 
   return (
     <>
-      <div className="max-lg:sr-only"><PageTitle title="Xưởng code">Viết C# thật, nhấn Chạy và xem nhân vật làm theo.</PageTitle></div>
-      <div className="mb-4 flex gap-2 overflow-x-auto p-1" role="group" aria-label="Chọn thử thách">
-        {challenges.map((c, i) => (
+      <div className="max-lg:sr-only"><PageTitle title="Xưởng code">Sửa code, nhấn Chạy, xem nhân vật làm theo.</PageTitle></div>
+      <div className="mb-4 flex gap-2 overflow-x-auto p-1 md:flex-wrap" role="group" aria-label="Chọn thử thách">
+        {challenges.map((c) => (
           <button key={c.id} type="button" aria-pressed={c === current} onClick={() => router.replace(`/workshop?c=${c.id}`, { scroll: false })} className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border-2 px-4 font-bold ${c === current ? "border-brand bg-brand-soft text-brand-ink" : "border-line bg-card text-muted"}`}>
-            {solved.includes(c.id) && <Check size={18} strokeWidth={4} className="text-good-ink" aria-label="Đã vượt" />} {i + 1}. {c.title}
+            {solved.includes(c.id) && <Check size={18} strokeWidth={4} className="text-good-ink" aria-label="Đã vượt" />} {c.title}
           </button>
         ))}
       </div>
@@ -172,7 +172,7 @@ function Bench({ challenge, runtime, ready, onNext }: { challenge: Challenge; ru
     <div>
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-60 flex-1">
-          <h2 className="text-xl font-black max-lg:sr-only">{challenge.title}</h2>
+          <h2 className="text-xl font-bold max-lg:sr-only">{challenge.title}</h2>
           <p>{challenge.task}</p>
           {hint && <p className="mt-2 rounded-xl bg-fire-soft px-3 py-2 font-mono text-sm">{challenge.hint}</p>}
         </div>
@@ -199,9 +199,9 @@ function Bench({ challenge, runtime, ready, onNext }: { challenge: Challenge; ru
             {phase === "compiling" && <p role="status" className="absolute inset-x-0 top-4 mx-auto w-fit rounded-xl bg-code px-4 py-2 font-bold text-white">Đang biên dịch...</p>}
             {(phase === "won" || phase === "lost") && (
               <div role="status" className="absolute inset-0 grid place-items-center bg-black/45 p-4">
-                <div className="w-full max-w-xs rounded-3xl bg-card p-6 text-center">
-                  <Cubi mood={phase === "won" ? "cheer" : "sad"} className="mx-auto w-24" />
-                  <p className="mt-3 text-xl font-black">{phase === "won" ? "Vượt thử thách!" : "Hết giờ rồi"}</p>
+                <div className="w-full max-w-xs rounded-2xl bg-card p-6 text-center">
+                  <Cubi hat={UNIT_HATS[challenge.unit - 1]} mood={phase === "won" ? "cheer" : "sad"} className="mx-auto w-24" />
+                  <p className="mt-3 text-xl font-bold">{phase === "won" ? "Vượt thử thách!" : "Hết giờ rồi"}</p>
                   <p className="mb-4 text-muted">{phase === "won" ? (xp ? `+${xp} XP` : "Bạn đã nhận XP cho thử thách này.") : "Sửa code rồi chạy lại nhé."}</p>
                   {phase === "won" ? <Button className="w-full" onClick={onNext}>{challenge === challenges.at(-1) ? "Xem hồ sơ" : "Thử thách tiếp"}</Button> : <Button className="w-full" onClick={() => { stop(); setTab("code"); }}>Sửa code</Button>}
                 </div>

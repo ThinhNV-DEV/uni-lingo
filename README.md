@@ -22,8 +22,8 @@ Từ đó mỗi lần push lên `develop` là trang chính tự cập nhật, c�
 
 ## Thêm bài học
 
-1. Tạo `src/content/lessons/<chặng>-<bài>.json` theo `src/content/schema.ts`.
-2. Import file đó trong `src/content/lessons.ts` và thêm id vào `READY_LESSONS` trong `src/content/course.ts`.
+1. Mỗi chặng là một file `src/content/units/<chặng>.json` gồm 5 bài: `intro` là thẻ giảng (bài boss để trống), `questions` là câu hỏi. Định dạng ở `src/content/schema.ts`.
+2. Tên bài và thứ tự chặng nằm trong `src/content/course.ts`; test sẽ báo nếu thiếu nội dung hoặc code trong bài sai cú pháp.
 3. Chạy `npm test` để kiểm tra đáp án và id.
 
 Thử thách code nằm trong `src/content/challenges.ts`.

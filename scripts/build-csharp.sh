@@ -7,3 +7,4 @@ trap 'rm -rf "$out"' EXIT
 dotnet publish csharp/Runner -c Release -o "$out"
 rm -rf public/csharp/_framework
 cp -r "$out/wwwroot/_framework" public/csharp/
+chmod -R a-x+X public/csharp

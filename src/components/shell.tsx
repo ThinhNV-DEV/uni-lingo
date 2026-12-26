@@ -1,26 +1,27 @@
 "use client";
 
-import { Code2, Dumbbell, Flame, Heart, Map, Moon, Route, Sun, User, Volume2, VolumeX, Zap } from "lucide-react";
+import { Moon, Sun, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { DAILY_GOAL, dayKey, regenHearts, streakOf, useProgress, weekOf } from "@/lib/progress";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useNow } from "@/lib/use-now";
-import { Logo } from "./cubi";
-import { Bar, Card } from "./ui";
+import { Logo } from "./art/cubi";
+import { Icon, type IconName } from "./art/icon";
+import { Bar } from "./ui";
 
-const nav = [
-  { href: "/learn", label: "Học tập", icon: Map },
-  { href: "/roadmap", label: "Lộ trình", icon: Route },
-  { href: "/workshop", label: "Xưởng code", icon: Code2 },
-  { href: "/practice", label: "Ôn tập", icon: Dumbbell },
-  { href: "/profile", label: "Hồ sơ", icon: User },
+const nav: { href: string; label: string; icon: IconName }[] = [
+  { href: "/learn", label: "Học tập", icon: "map" },
+  { href: "/roadmap", label: "Lộ trình", icon: "route" },
+  { href: "/workshop", label: "Xưởng", icon: "code" },
+  { href: "/practice", label: "Ôn tập", icon: "gym" },
+  { href: "/profile", label: "Hồ sơ", icon: "user" },
 ];
 
 function Toggles() {
   const { theme, sound, setTheme, setSound } = useProgress();
-  const style = "grid size-11 place-items-center rounded-xl border-2 border-line bg-card text-muted hover:text-ink";
+  const style = "grid size-11 place-items-center rounded-xl text-muted hover:text-ink";
   return (
     <div className="flex gap-2">
       <button type="button" className={style} aria-label={theme === "dark" ? "Bật giao diện sáng" : "Bật giao diện tối"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
@@ -49,12 +50,12 @@ export function useStats() {
 
 export function StatChips() {
   const { streak, xp, hearts } = useStats();
-  const chip = "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-extrabold tabular-nums";
+  const chip = "flex items-center gap-1.5 font-display text-xl font-bold tabular-nums";
   return (
-    <div className="flex gap-2">
-      <span className={`${chip} bg-fire-soft text-fire`} title="Số ngày học liên tiếp"><Flame size={20} aria-label="Streak" /> {streak}</span>
-      <span className={`${chip} bg-brand-soft text-brand-ink`} title="Tổng XP"><Zap size={20} aria-label="XP" /> {xp}</span>
-      <span className={`${chip} bg-bad-soft text-bad-ink`} title="Tim còn lại"><Heart size={20} aria-label="Tim" /> {hearts}</span>
+    <div className="flex justify-between gap-4">
+      <span className={`${chip} text-fire`} title="Số ngày học liên tiếp"><Icon name="flame" size={28} label="Streak" /> {streak}</span>
+      <span className={`${chip} text-brand-ink`} title="Tổng XP"><Icon name="bolt" size={26} label="XP" /> {xp}</span>
+      <span className={`${chip} text-bad`} title="Tim còn lại"><Icon name="heart" size={26} label="Tim" /> {hearts}</span>
     </div>
   );
 }
@@ -62,27 +63,25 @@ export function StatChips() {
 function StatsPanel() {
   const { streak, today, week } = useStats();
   return (
-    <aside className="sticky top-6 hidden w-80 shrink-0 space-y-5 self-start xl:block">
-      <Card className="space-y-4">
-        <StatChips />
-        <div>
-          <div className="mb-2 flex justify-between text-sm font-bold"><span>Mục tiêu ngày</span><span className="text-fire">{today}/{DAILY_GOAL} XP</span></div>
-          <Bar value={today / DAILY_GOAL} label="Mục tiêu ngày" className="bg-fire" />
-        </div>
-      </Card>
-      <Card>
-        <h2 className="mb-3 flex justify-between font-extrabold">Tuần này <span className="text-fire">{streak} ngày liên tiếp</span></h2>
+    <aside className="sticky top-0 hidden h-dvh w-80 shrink-0 space-y-8 border-l-2 border-line bg-card p-7 xl:block">
+      <StatChips />
+      <section>
+        <h2 className="mb-2 flex items-baseline justify-between text-lg font-bold">Mục tiêu hôm nay <span className="font-sans text-sm text-muted">{today}/{DAILY_GOAL} XP</span></h2>
+        <Bar value={today / DAILY_GOAL} label="Mục tiêu hôm nay" className="bg-sun" />
+        <p className="mt-2 text-sm text-muted">{today >= DAILY_GOAL ? "Đủ rồi đó. Mai gặp lại nhé!" : "Xong khoảng ba bài là đủ."}</p>
+      </section>
+      <section>
+        <h2 className="mb-3 text-lg font-bold">{streak ? `${streak} ngày liên tiếp` : "Bắt đầu chuỗi ngày học"}</h2>
         <ol className="flex min-h-14 justify-between">
           {week.map((d) => (
-            <li key={d.key} className={`text-center text-xs font-bold ${d.isToday ? "text-brand-ink" : "text-muted"}`}>
+            <li key={d.key} className={`flex w-8 flex-col items-center gap-1 text-xs font-bold ${d.isToday ? "text-ink" : "text-muted"}`}>
+              <Icon name="flame" size={30} className={d.done ? "text-fire" : "text-line"} label={d.done ? "Đã học" : undefined} />
               {d.label}
-              <span className={`mt-1.5 grid size-8 place-items-center rounded-lg border-2 ${d.done ? "border-transparent bg-fire-soft text-fire" : d.isToday ? "border-brand" : "border-line"}`}>
-                {d.done && <Flame size={18} aria-label="Đã học" />}
-              </span>
+              {d.isToday && <span className="h-1 w-5 rounded-full bg-brand" />}
             </li>
           ))}
         </ol>
-      </Card>
+      </section>
     </aside>
   );
 }
@@ -90,16 +89,17 @@ function StatsPanel() {
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const wide = path.startsWith("/workshop");
+  const map = path.startsWith("/learn");
   const active = (href: string) => path.startsWith(href);
   return (
     <div className="lg:pl-64">
       <nav aria-label="Chính" className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r-2 border-line bg-card p-5 lg:flex">
         <Link href="/" className="mb-8"><Logo /></Link>
         <ul className="space-y-2">
-          {nav.map(({ href, label, icon: Icon }) => (
+          {nav.map(({ href, label, icon }) => (
             <li key={href}>
-              <Link href={href} aria-current={active(href) ? "page" : undefined} className={`flex items-center gap-4 rounded-2xl border-2 px-4 py-3 font-extrabold ${active(href) ? "border-brand bg-brand-soft text-brand-ink" : "border-transparent text-muted hover:bg-bg"}`}>
-                <Icon size={24} /> {label}
+              <Link href={href} aria-current={active(href) ? "page" : undefined} className={`flex items-center gap-4 rounded-2xl px-4 pt-3.5 pb-3 font-display text-lg leading-none font-bold ${active(href) ? "bg-sun text-[#2b2140]" : "text-muted hover:text-ink"}`}>
+                <Icon name={icon} size={26} /> {label}
               </Link>
             </li>
           ))}
@@ -108,21 +108,21 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
 
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b-2 border-line bg-card px-4 py-2 xl:hidden">
-        <div className="w-full max-w-72"><StatChips /></div>
+        <div className="w-full max-w-60"><StatChips /></div>
         <div className="lg:hidden"><Toggles /></div>
       </header>
 
-      <div className={`mx-auto flex gap-8 px-4 pt-6 pb-28 lg:px-8 lg:pb-10 ${wide ? "max-w-[1500px]" : "max-w-5xl"}`}>
-        <main className="min-w-0 flex-1">{children}</main>
+      <div className="flex">
+        <main className={`min-w-0 flex-1 ${map ? "" : `mx-auto px-4 pt-7 pb-28 lg:px-10 lg:pb-12 ${wide ? "max-w-[1500px]" : "max-w-3xl"}`}`}>{children}</main>
         {!wide && <StatsPanel />}
       </div>
 
       <nav aria-label="Chính" className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="flex">
-          {nav.map(({ href, label, icon: Icon }) => (
+          {nav.map(({ href, label, icon }) => (
             <li key={href} className="flex-1">
-              <Link href={href} aria-current={active(href) ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-extrabold ${active(href) ? "text-brand-ink" : "text-muted"}`}>
-                <Icon size={24} /> {label}
+              <Link href={href} aria-current={active(href) ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2.5 text-[13px] font-bold ${active(href) ? "text-brand-ink" : "text-muted"}`}>
+                <Icon name={icon} size={26} /> {label}
               </Link>
             </li>
           ))}

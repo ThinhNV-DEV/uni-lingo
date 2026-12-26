@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { sameLine } from "@/lib/check";
 import type { Question } from "@/content/schema";
 import type { Answer } from "@/lib/check";
 import { shuffle } from "@/lib/shuffle";
+import { EditorArt } from "../art/editor-art";
 import { CodeBlock, CodeLine, codeBox } from "./code-line";
 
 type Props<T extends Question["type"]> = {
@@ -14,7 +16,7 @@ type Props<T extends Question["type"]> = {
   locked: boolean;
 };
 
-const option = "rounded-2xl border-2 border-b-4 px-4 py-3 font-bold transition-transform active:translate-y-0.5";
+const option = "min-w-0 wrap-anywhere rounded-2xl border-2 border-b-4 px-4 py-3 font-bold transition-transform active:translate-y-0.5";
 const idle = "border-line bg-card hover:bg-brand-soft";
 const picked = "border-brand bg-brand-soft text-brand-ink";
 const right = "border-good bg-good-soft text-good-ink";
@@ -31,6 +33,7 @@ function Choice(props: Props<"choice">) {
   return (
     <div className="space-y-5">
       {question.code && <CodeBlock code={question.code} />}
+      {question.art && <EditorArt art={question.art} />}
       <div className="grid gap-3">
         {shuffle(question.options, question.id).map((o, i) => (
           <button key={o} type="button" disabled={locked} aria-pressed={answer === o} data-option={i + 1} onClick={() => onAnswer(o)} className={`${option} flex items-center gap-4 text-left ${look(o, props)}`}>
@@ -79,18 +82,18 @@ function Order({ question, answer, onAnswer, locked }: Props<"order">) {
       <ol aria-label="Thứ tự của bạn" className="space-y-2">
         {question.lines.map((_, i) => (
           <li key={i} className="flex min-h-14 items-center gap-3">
-            <span className="w-5 text-center font-black text-muted">{i + 1}</span>
+            <span className="w-5 text-center font-bold text-muted">{i + 1}</span>
             {chosen[i] ? (
-              <button type="button" disabled={locked} onClick={() => onAnswer(chosen.filter((c) => c !== chosen[i]))} aria-label={`Bỏ: ${chosen[i]}`} className={`${option} flex-1 text-left ${!locked ? picked : chosen[i] === question.lines[i] ? right : wrong}`}>{chosen[i]}</button>
+              <button type="button" disabled={locked} onClick={() => onAnswer(chosen.filter((c) => c !== chosen[i]))} aria-label={`Bỏ: ${chosen[i]}`} className={`${option} flex-1 text-left ${!locked ? picked : sameLine(chosen[i], question.lines[i]) ? right : wrong}`}>{question.mono ? <code className="font-mono text-sm whitespace-pre-wrap">{chosen[i].replaceAll("    ", "  ")}</code> : chosen[i]}</button>
             ) : (
-              <span className="h-13 flex-1 rounded-2xl border-2 border-dashed border-line" />
+              <span className="h-9 flex-1 rounded-2xl border-2 border-dashed border-line" />
             )}
           </li>
         ))}
       </ol>
       <div className="flex min-h-14 flex-wrap justify-center gap-3" aria-label="Các bước để chọn" role="group">
         {shuffle(question.lines, question.id).filter((l) => !chosen.includes(l)).map((l) => (
-          <button key={l} type="button" onClick={() => onAnswer([...chosen, l])} className={`${option} ${idle}`}>{l}</button>
+          <button key={l} type="button" onClick={() => onAnswer([...chosen, question.lines.find((x) => sameLine(x, l) && !chosen.includes(x))!])} className={`${option} ${idle}`}>{question.mono ? <code className="font-mono text-sm">{l.trim()}</code> : l}</button>
         ))}
       </div>
     </div>

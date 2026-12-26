@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { LessonContent, Question } from "@/content/schema";
 import { useProgress } from "@/lib/progress";
 import { shuffle } from "@/lib/shuffle";
-import { Cubi } from "./cubi";
+import { Cubi } from "./art/cubi";
 import { Player } from "./lesson/player";
 import { Button, ButtonLink, Card, PageTitle } from "./ui";
 
@@ -31,17 +31,17 @@ export function Practice({ lessons }: { lessons: LessonContent[] }) {
         <Cubi className="w-32" mood={wrong.length ? "happy" : "cheer"} />
         {wrong.length ? (
           <>
-            <h2 className="text-xl font-black">Bạn có {wrong.length} câu cần ôn</h2>
+            <h2 className="text-xl font-bold">Bạn có {wrong.length} câu cần ôn</h2>
             <Button onClick={() => start(wrong)}>Ôn câu sai</Button>
           </>
         ) : learned.length ? (
           <>
-            <h2 className="text-xl font-black">Không còn câu sai nào!</h2>
+            <h2 className="text-xl font-bold">Không còn câu sai nào!</h2>
             <Button onClick={() => start(learned)}>Ôn lại bài đã học</Button>
           </>
         ) : (
           <>
-            <h2 className="text-xl font-black">Chưa có gì để ôn</h2>
+            <h2 className="text-xl font-bold">Chưa có gì để ôn</h2>
             <p className="text-muted">Học bài đầu tiên, câu nào sai sẽ xuất hiện ở đây.</p>
             <ButtonLink href="/learn">Đi học</ButtonLink>
           </>

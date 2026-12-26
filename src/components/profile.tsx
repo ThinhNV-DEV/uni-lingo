@@ -1,10 +1,11 @@
 "use client";
 
-import { Award, Bug, Code2, Flame, Star, Trophy } from "lucide-react";
 import { useState } from "react";
 import { challenges } from "@/content/challenges";
+import { units } from "@/content/course";
 import { useProgress } from "@/lib/progress";
-import { Cubi } from "./cubi";
+import { Cubi, UNIT_HATS } from "./art/cubi";
+import { Icon, type IconName } from "./art/icon";
 import { StatChips, useStats } from "./shell";
 import { Button, ButtonLink, Card, PageTitle } from "./ui";
 
@@ -12,13 +13,16 @@ export function Profile() {
   const p = useProgress();
   const { streak, xp } = useStats();
   const [confirming, setConfirming] = useState(false);
-  const badges = [
-    { icon: Star, name: "Bước đầu tiên", how: "Xong 1 bài học", got: Object.keys(p.lessons).length >= 1 },
-    { icon: Award, name: "Không tì vết", how: "Đạt 100% một bài", got: Object.values(p.lessons).includes(100) },
-    { icon: Code2, name: "Coder nhí", how: "Vượt 1 thử thách code", got: p.challenges.length >= 1 },
-    { icon: Trophy, name: "Chủ xưởng", how: `Vượt cả ${challenges.length} thử thách`, got: p.challenges.length >= challenges.length },
-    { icon: Flame, name: "Giữ lửa", how: "Học 7 ngày liên tiếp", got: streak >= 7 },
-    { icon: Bug, name: "Chăm chỉ", how: "Đạt 100 XP", got: xp >= 100 },
+  const unitsDone = units.filter((u) => u.lessons.every((l) => p.lessons[l.id] !== undefined)).length;
+  const badges: { icon: IconName; name: string; how: string; got: boolean }[] = [
+    { icon: "star", name: "Bước đầu tiên", how: "Xong 1 bài học", got: Object.keys(p.lessons).length >= 1 },
+    { icon: "check", name: "Không tì vết", how: "Đạt 100% một bài", got: Object.values(p.lessons).includes(100) },
+    { icon: "code", name: "Coder nhí", how: "Vượt 1 thử thách code", got: p.challenges.length >= 1 },
+    { icon: "tool", name: "Chủ xưởng", how: `Vượt cả ${challenges.length} thử thách`, got: p.challenges.length >= challenges.length },
+    { icon: "flame", name: "Giữ lửa", how: "Học 7 ngày liên tiếp", got: streak >= 7 },
+    { icon: "bolt", name: "Chăm chỉ", how: "Đạt 100 XP", got: xp >= 100 },
+    { icon: "map", name: "Nhà thám hiểm", how: "Xong trọn 1 chặng", got: unitsDone >= 1 },
+    { icon: "crown", name: "Nhà làm game", how: "Xong cả 8 chặng", got: unitsDone === units.length },
   ];
   const games = challenges.filter((c) => p.challenges.includes(c.id));
 
@@ -26,26 +30,26 @@ export function Profile() {
     <>
       <PageTitle title="Hồ sơ" />
       <Card className="mb-6 flex flex-wrap items-center gap-6">
-        <Cubi className="w-24" />
+        <Cubi className="w-28" hat={UNIT_HATS[Math.min(unitsDone, 7)]} />
         <div className="min-w-60 flex-1 space-y-3">
-          <p className="text-xl font-black">Học viên khách</p>
+          <p className="text-xl font-bold">Học viên khách</p>
           <StatChips />
           <p className="text-sm text-muted">Tiến độ đang lưu trong trình duyệt này. Xóa dữ liệu trình duyệt sẽ mất tiến độ.</p>
         </div>
       </Card>
 
-      <h2 className="mb-3 text-xl font-black">Huy hiệu</h2>
-      <ul className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {badges.map(({ icon: Icon, name, how, got }) => (
-          <li key={name} className={`rounded-2xl border-2 p-4 text-center ${got ? "border-transparent bg-brand-soft" : "border-dashed border-line text-muted"}`}>
-            <Icon size={34} className={`mx-auto mb-2 ${got ? "text-brand-ink" : ""}`} />
+      <h2 className="mb-3 text-xl font-bold">Huy hiệu</h2>
+      <ul className="mb-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4">
+        {badges.map(({ icon, name, how, got }) => (
+          <li key={name} className={`text-center ${got ? "" : "text-muted"}`}>
+            <span className={`mx-auto mb-2 grid size-20 rotate-[-4deg] place-items-center rounded-[26px_32px_24px_34px] ${got ? "bg-sun text-[#2b2140]" : "bg-line text-muted opacity-70"}`}><Icon name={icon} size={42} /></span>
             <p className="font-extrabold">{name}</p>
             <p className="text-sm text-muted">{got ? "Đã đạt" : how}</p>
           </li>
         ))}
       </ul>
 
-      <h2 className="mb-3 text-xl font-black">Góc game của tôi</h2>
+      <h2 className="mb-3 text-xl font-bold">Góc game của tôi</h2>
       {games.length ? (
         <ul className="mb-8 space-y-2">
           {games.map((g) => (

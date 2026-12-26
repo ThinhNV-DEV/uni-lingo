@@ -14,3 +14,8 @@ it("chấm bài chọn và bài tìm lỗi", () => {
   expect(isCorrect({ ...base, type: "bug", code: "x\ny", answer: 2 }, 2)).toBe(true);
   expect(isComplete({ ...base, type: "bug", code: "x\ny", answer: 2 }, null)).toBe(false);
 });
+it("bài sắp xếp không phân biệt hai dấu ngoặc chỉ khác thụt lề", () => {
+  const q: Question = { ...base, type: "order", lines: ["while (true)", "{", "    if (x)", "    {"] };
+  expect(isCorrect(q, ["while (true)", "    {", "    if (x)", "{"])).toBe(true);
+  expect(isCorrect(q, ["    if (x)", "{", "while (true)", "    {"])).toBe(false);
+});

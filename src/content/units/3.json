@@ -1,0 +1,610 @@
+[
+ {
+  "id": "3-1",
+  "intro": [
+   {
+    "title": "Script là component do bạn viết",
+    "text": "Class kế thừa MonoBehaviour thì gắn vào GameObject được, y như Rigidbody hay Collider.",
+    "code": "public class Player : MonoBehaviour\n{\n}"
+   },
+   {
+    "title": "Start chạy một lần",
+    "text": "Ngay trước frame đầu tiên. Hợp để chuẩn bị: đặt máu, tìm component.",
+    "code": "void Start()\n{\n    health = 100;\n}"
+   },
+   {
+    "title": "Update chạy mỗi frame",
+    "text": "Game 60 FPS thì Update chạy khoảng 60 lần mỗi giây. Đọc phím và di chuyển đặt ở đây.",
+    "code": "void Update()\n{\n    // chạy liên tục\n}"
+   }
+  ],
+  "questions": [
+   {
+    "id": "3-1-a",
+    "type": "choice",
+    "prompt": "Game chạy 60 FPS. Sau 1 giây, Console có khoảng bao nhiêu dòng A?",
+    "code": "void Update()\n{\n    Debug.Log(\"A\");\n}",
+    "options": [
+     "60",
+     "1",
+     "0",
+     "1000"
+    ],
+    "answer": "60",
+    "explain": "Update chạy một lần mỗi frame, 60 frame mỗi giây."
+   },
+   {
+    "id": "3-1-b",
+    "type": "match",
+    "prompt": "Nối hàm với lúc nó chạy",
+    "pairs": [
+     [
+      "Awake",
+      "Khi object vừa được nạp"
+     ],
+     [
+      "Start",
+      "Trước frame đầu tiên"
+     ],
+     [
+      "Update",
+      "Mỗi frame"
+     ],
+     [
+      "FixedUpdate",
+      "Theo nhịp vật lý đều đặn"
+     ]
+    ],
+    "explain": "Unity tự gọi các hàm này. Bạn chỉ cần viết đúng tên."
+   },
+   {
+    "id": "3-1-c",
+    "type": "blank",
+    "prompt": "Cho script gắn được vào GameObject",
+    "code": "public class Enemy : ____\n{\n}",
+    "options": [
+     "MonoBehaviour",
+     "GameObject",
+     "Component"
+    ],
+    "answer": "MonoBehaviour",
+    "explain": "Không kế thừa MonoBehaviour thì Unity không cho gắn."
+   },
+   {
+    "id": "3-1-d",
+    "type": "bug",
+    "prompt": "Script chạy nhưng không bao giờ in gì. Dòng nào sai?",
+    "code": "public class Hello : MonoBehaviour\n{\n    void start()\n    {\n        Debug.Log(\"Xin chào\");\n    }\n}",
+    "answer": 3,
+    "explain": "Phải là Start với chữ S hoa. Viết start thì C# coi là hàm bình thường, Unity không gọi, cũng không báo lỗi."
+   },
+   {
+    "id": "3-1-e",
+    "type": "choice",
+    "prompt": "Đặt máu ban đầu bằng 100 nên viết ở đâu?",
+    "options": [
+     "Start",
+     "Update",
+     "Ngoài class"
+    ],
+    "answer": "Start",
+    "explain": "Đặt trong Update thì mỗi frame máu lại đầy, nhân vật bất tử!"
+   },
+   {
+    "id": "3-1-f",
+    "type": "order",
+    "prompt": "Sắp xếp theo thứ tự Unity gọi",
+    "lines": [
+     "Awake",
+     "Start",
+     "Update",
+     "LateUpdate"
+    ],
+    "explain": "LateUpdate chạy sau mọi Update, hay dùng cho camera bám theo nhân vật.",
+    "mono": true
+   },
+   {
+    "id": "3-1-g",
+    "type": "choice",
+    "prompt": "Vì sao script không chạy dù code đúng?",
+    "options": [
+     "Chưa gắn script vào GameObject nào",
+     "Tên script quá ngắn",
+     "Chưa tắt Console",
+     "Dùng tiếng Việt trong chuỗi"
+    ],
+    "answer": "Chưa gắn script vào GameObject nào",
+    "explain": "File script nằm trong Project thôi thì chưa đủ. Hãy kéo nó vào một object trong cảnh."
+   }
+  ]
+ },
+ {
+  "id": "3-2",
+  "intro": [
+   {
+    "title": "Máy nhanh, máy chậm",
+    "text": "Đi 0.1 mét mỗi frame thì máy 120 FPS chạy nhanh gấp đôi máy 60 FPS. Không công bằng chút nào.",
+    "code": "transform.Translate(0.1f, 0, 0);"
+   },
+   {
+    "title": "Time.deltaTime",
+    "text": "Là số giây đã trôi qua từ frame trước. Nhân vào tốc độ, bạn có mét mỗi giây trên mọi máy.",
+    "code": "transform.Translate(Vector3.right * speed * Time.deltaTime);"
+   },
+   {
+    "title": "Các hướng có sẵn",
+    "text": "Vector3.right là (1, 0, 0), Vector3.up là (0, 1, 0), Vector3.forward là (0, 0, 1)."
+   }
+  ],
+  "questions": [
+   {
+    "id": "3-2-a",
+    "type": "choice",
+    "prompt": "speed = 3. Sau 2 giây nhân vật đi được bao xa?",
+    "code": "transform.Translate(Vector3.right * speed * Time.deltaTime);",
+    "options": [
+     "6 mét",
+     "3 mét",
+     "360 mét",
+     "Tùy máy nhanh hay chậm"
+    ],
+    "answer": "6 mét",
+    "explain": "Đã nhân deltaTime nên là 3 mét mỗi giây, máy nào cũng vậy."
+   },
+   {
+    "id": "3-2-b",
+    "type": "blank",
+    "prompt": "Cho nhân vật di chuyển đều trên mọi máy",
+    "code": "transform.Translate(Vector3.forward * speed * Time.____);",
+    "options": [
+     "deltaTime",
+     "time",
+     "timeScale"
+    ],
+    "answer": "deltaTime",
+    "explain": "Time.time là tổng thời gian đã chơi, còn deltaTime là của riêng frame này."
+   },
+   {
+    "id": "3-2-c",
+    "type": "match",
+    "prompt": "Nối hướng với vector",
+    "pairs": [
+     [
+      "Vector3.up",
+      "(0, 1, 0)"
+     ],
+     [
+      "Vector3.right",
+      "(1, 0, 0)"
+     ],
+     [
+      "Vector3.forward",
+      "(0, 0, 1)"
+     ],
+     [
+      "Vector3.zero",
+      "(0, 0, 0)"
+     ]
+    ],
+    "explain": "Viết tên cho dễ đọc, khỏi phải nhớ số nào ở đâu."
+   },
+   {
+    "id": "3-2-d",
+    "type": "choice",
+    "prompt": "Quên nhân Time.deltaTime, game chạy 100 FPS, speed = 5. Mỗi giây nhân vật đi bao nhiêu mét?",
+    "options": [
+     "500",
+     "5",
+     "50",
+     "100"
+    ],
+    "answer": "500",
+    "explain": "Mỗi frame đi 5 mét, 100 frame thành 500 mét. Nhân vật bay mất hút!"
+   },
+   {
+    "id": "3-2-e",
+    "type": "bug",
+    "prompt": "Dòng nào không biên dịch được?",
+    "code": "void Update()\n{\n    transform.position.x += 1f;\n    transform.Translate(Vector3.up * Time.deltaTime);\n}",
+    "answer": 3,
+    "explain": "position trả về một bản sao, không sửa riêng x được. Dùng Translate hoặc gán cả Vector3."
+   },
+   {
+    "id": "3-2-f",
+    "type": "choice",
+    "prompt": "Muốn đồng xu quay 90 độ mỗi giây quanh trục Y, viết gì?",
+    "options": [
+     "transform.Rotate(0, 90 * Time.deltaTime, 0);",
+     "transform.Rotate(0, 90, 0);",
+     "transform.Translate(0, 90, 0);"
+    ],
+    "answer": "transform.Rotate(0, 90 * Time.deltaTime, 0);",
+    "explain": "Xoay cũng cần deltaTime. Thiếu nó là 90 độ mỗi frame, quay loạn xạ."
+   },
+   {
+    "id": "3-2-g",
+    "type": "choice",
+    "prompt": "Vì sao người ta hay dùng .normalized cho hướng di chuyển?",
+    "code": "Vector3 dir = new Vector3(x, 0, z).normalized;",
+    "options": [
+     "Để đi chéo không nhanh hơn đi thẳng",
+     "Để game đẹp hơn",
+     "Để nhân vật không rơi"
+    ],
+    "answer": "Để đi chéo không nhanh hơn đi thẳng",
+    "explain": "Vector (1, 0, 1) dài khoảng 1.41. Chuẩn hóa đưa độ dài về 1."
+   }
+  ]
+ },
+ {
+  "id": "3-3",
+  "intro": [
+   {
+    "title": "Input System",
+    "text": "Unity 6 dùng gói Input System. Muốn đọc phím, thêm dòng using này ở đầu file.",
+    "code": "using UnityEngine.InputSystem;"
+   },
+   {
+    "title": "Đang giữ",
+    "text": "isPressed đúng suốt lúc phím còn bị giữ. Dùng cho đi lại.",
+    "code": "if (Keyboard.current.dKey.isPressed)\n{\n    // đi sang phải\n}"
+   },
+   {
+    "title": "Vừa nhấn",
+    "text": "wasPressedThisFrame chỉ đúng một frame, ngay lúc nhấn. Dùng cho nhảy, bắn, mở cửa.",
+    "code": "if (Keyboard.current.spaceKey.wasPressedThisFrame)\n{\n    Jump();\n}"
+   }
+  ],
+  "questions": [
+   {
+    "id": "3-3-a",
+    "type": "choice",
+    "prompt": "Nhảy một lần cho mỗi lần nhấn Space thì dùng gì?",
+    "options": [
+     "wasPressedThisFrame",
+     "isPressed",
+     "wasReleasedThisFrame"
+    ],
+    "answer": "wasPressedThisFrame",
+    "explain": "isPressed đúng ở mọi frame đang giữ, nhân vật sẽ nhảy liên tục."
+   },
+   {
+    "id": "3-3-b",
+    "type": "blank",
+    "prompt": "Giữ D để đi sang phải",
+    "code": "if (Keyboard.current.dKey.____)\n{\n    transform.Translate(Vector3.right * speed * Time.deltaTime);\n}",
+    "options": [
+     "isPressed",
+     "wasPressedThisFrame",
+     "wasReleasedThisFrame"
+    ],
+    "answer": "isPressed",
+    "explain": "Đi lại cần chạy suốt lúc giữ phím."
+   },
+   {
+    "id": "3-3-c",
+    "type": "match",
+    "prompt": "Nối thao tác với cách đọc",
+    "pairs": [
+     [
+      "Giữ để chạy",
+      "isPressed"
+     ],
+     [
+      "Nhấn để nhảy",
+      "wasPressedThisFrame"
+     ],
+     [
+      "Thả để bắn cung",
+      "wasReleasedThisFrame"
+     ]
+    ],
+    "explain": "Nghĩ xem người chơi giữ, nhấn hay thả, rồi chọn."
+   },
+   {
+    "id": "3-3-d",
+    "type": "bug",
+    "prompt": "Báo lỗi không tìm thấy Keyboard. Dòng nào sai?",
+    "code": "using UnityEngine;\nusing UnityEngine.Inputs;\n\npublic class Player : MonoBehaviour\n{\n}",
+    "answer": 2,
+    "explain": "Tên đúng là UnityEngine.InputSystem."
+   },
+   {
+    "id": "3-3-e",
+    "type": "choice",
+    "prompt": "Đọc phím nên đặt ở hàm nào?",
+    "options": [
+     "Update",
+     "FixedUpdate",
+     "Start",
+     "Awake"
+    ],
+    "answer": "Update",
+    "explain": "FixedUpdate có thể bỏ lỡ cú nhấn chỉ kéo dài một frame."
+   },
+   {
+    "id": "3-3-f",
+    "type": "order",
+    "prompt": "Sắp xếp để đi sang trái khi giữ A",
+    "lines": [
+     "if (Keyboard.current.aKey.isPressed)",
+     "{",
+     "    transform.Translate(Vector3.left * speed * Time.deltaTime);",
+     "}"
+    ],
+    "explain": "Kiểm tra phím trước, di chuyển bên trong ngoặc nhọn.",
+    "mono": true
+   },
+   {
+    "id": "3-3-g",
+    "type": "choice",
+    "prompt": "Giữ A và D cùng lúc thì nhân vật thế nào?",
+    "code": "float x = 0;\nif (Keyboard.current.dKey.isPressed) x += 1;\nif (Keyboard.current.aKey.isPressed) x -= 1;",
+    "options": [
+     "Đứng yên",
+     "Đi sang phải",
+     "Đi nhanh gấp đôi",
+     "Báo lỗi"
+    ],
+    "answer": "Đứng yên",
+    "explain": "Hai câu if đều chạy, một trái một phải nên triệt tiêu nhau."
+   }
+  ]
+ },
+ {
+  "id": "3-4",
+  "intro": [
+   {
+    "title": "Gọi component bên cạnh",
+    "text": "GetComponent tìm một component khác trên cùng object.",
+    "code": "Rigidbody rb;\n\nvoid Start()\n{\n    rb = GetComponent<Rigidbody>();\n}"
+   },
+   {
+    "title": "null là không có gì",
+    "text": "Không tìm thấy thì kết quả là null. Dùng tiếp sẽ gặp NullReferenceException, lỗi nổi tiếng nhất Unity."
+   },
+   {
+    "title": "SerializeField",
+    "text": "Biến vẫn riêng tư với script khác, nhưng hiện ra trong Inspector để bạn chỉnh hoặc kéo thả.",
+    "code": "[SerializeField] float jumpForce = 7f;"
+   }
+  ],
+  "questions": [
+   {
+    "id": "3-4-a",
+    "type": "blank",
+    "prompt": "Lấy Rigidbody trên cùng object",
+    "code": "rb = ____<Rigidbody>();",
+    "options": [
+     "GetComponent",
+     "FindObject",
+     "NewComponent"
+    ],
+    "answer": "GetComponent",
+    "explain": "Kiểu cần tìm nằm trong cặp ngoặc < >."
+   },
+   {
+    "id": "3-4-b",
+    "type": "choice",
+    "prompt": "Console báo NullReferenceException ở dòng này. Lý do hợp lý nhất?",
+    "code": "GetComponent<Rigidbody>().mass = 2f;",
+    "options": [
+     "Object không có Rigidbody",
+     "Khối lượng quá nặng",
+     "Thiếu using UnityEngine",
+     "Thiếu dấu chấm phẩy"
+    ],
+    "answer": "Object không có Rigidbody",
+    "explain": "GetComponent trả về null, rồi .mass được gọi trên thứ không tồn tại."
+   },
+   {
+    "id": "3-4-c",
+    "type": "choice",
+    "prompt": "Vì sao nên gọi GetComponent trong Start rồi lưu lại, thay vì gọi trong Update?",
+    "options": [
+     "Đỡ phải tìm lại mỗi frame",
+     "Update không cho gọi",
+     "Để code dài hơn",
+     "Để tránh lỗi chính tả"
+    ],
+    "answer": "Đỡ phải tìm lại mỗi frame",
+    "explain": "Tìm một lần, dùng mãi. Thói quen nhỏ này giúp game nhẹ hơn."
+   },
+   {
+    "id": "3-4-d",
+    "type": "match",
+    "prompt": "Nối khai báo với hiệu quả",
+    "pairs": [
+     [
+      "public float speed",
+      "Hiện trong Inspector, script khác sửa được"
+     ],
+     [
+      "[SerializeField] float speed",
+      "Hiện trong Inspector, script khác không thấy"
+     ],
+     [
+      "float speed",
+      "Không hiện trong Inspector"
+     ]
+    ],
+    "explain": "Mặc định hãy dùng [SerializeField], chỉ public khi thật sự cần."
+   },
+   {
+    "id": "3-4-e",
+    "type": "bug",
+    "prompt": "Dòng nào gây lỗi khi nhấn Play?",
+    "code": "Rigidbody rb;\n\nvoid Start()\n{\n    rb.mass = 2f;\n    rb = GetComponent<Rigidbody>();\n}",
+    "answer": 5,
+    "explain": "rb được dùng trước khi gán, lúc đó nó vẫn là null. Đổi chỗ hai dòng là xong."
+   },
+   {
+    "id": "3-4-f",
+    "type": "choice",
+    "prompt": "Trong code ghi speed = 5 nhưng Inspector ghi speed = 12. Khi Play, giá trị nào được dùng?",
+    "art": {
+     "kind": "inspector",
+     "name": "Player",
+     "components": [
+      {
+       "name": "Transform",
+       "fields": []
+      },
+      {
+       "name": "Player (Script)",
+       "fields": [
+        [
+         "Speed",
+         "12"
+        ]
+       ]
+      }
+     ]
+    },
+    "options": [
+     "12",
+     "5",
+     "17",
+     "0"
+    ],
+    "answer": "12",
+    "explain": "Inspector thắng. Số trong code chỉ là giá trị mặc định lúc gắn script lần đầu."
+   },
+   {
+    "id": "3-4-g",
+    "type": "choice",
+    "prompt": "Cách an toàn để dùng component có thể không tồn tại?",
+    "code": "if (TryGetComponent(out Rigidbody rb))\n{\n    rb.mass = 2f;\n}",
+    "options": [
+     "TryGetComponent",
+     "Destroy",
+     "Instantiate"
+    ],
+    "answer": "TryGetComponent",
+    "explain": "TryGetComponent trả về true hoặc false, bạn biết ngay có dùng được không."
+   }
+  ]
+ },
+ {
+  "id": "3-5",
+  "intro": [],
+  "questions": [
+   {
+    "id": "3-5-a",
+    "type": "order",
+    "prompt": "Sắp xếp thành script di chuyển hoàn chỉnh",
+    "lines": [
+     "using UnityEngine;",
+     "public class Mover : MonoBehaviour",
+     "{",
+     "    void Update()",
+     "    {",
+     "        transform.Translate(Vector3.right * Time.deltaTime);",
+     "    }",
+     "}"
+    ],
+    "explain": "using ở trên cùng, class bọc hàm, hàm bọc lệnh.",
+    "mono": true
+   },
+   {
+    "id": "3-5-b",
+    "type": "bug",
+    "prompt": "Nhân vật chạy nhanh khác nhau trên mỗi máy. Dòng nào cần sửa?",
+    "code": "void Update()\n{\n    if (Keyboard.current.dKey.isPressed)\n    {\n        transform.Translate(Vector3.right * speed);\n    }\n}",
+    "answer": 5,
+    "explain": "Thiếu * Time.deltaTime."
+   },
+   {
+    "id": "3-5-c",
+    "type": "choice",
+    "prompt": "Nhân vật chỉ nhích một chút mỗi lần nhấn D, không chạy liên tục. Vì sao?",
+    "code": "if (Keyboard.current.dKey.wasPressedThisFrame)\n    transform.Translate(Vector3.right * speed * Time.deltaTime);",
+    "options": [
+     "Dùng wasPressedThisFrame thay vì isPressed",
+     "speed quá lớn",
+     "Thiếu Rigidbody",
+     "Thiếu Start"
+    ],
+    "answer": "Dùng wasPressedThisFrame thay vì isPressed",
+    "explain": "wasPressedThisFrame chỉ đúng một frame."
+   },
+   {
+    "id": "3-5-d",
+    "type": "blank",
+    "prompt": "Camera bám theo nhân vật cho mượt, sau khi nhân vật đã di chuyển xong",
+    "code": "void ____()\n{\n    transform.position = target.position + offset;\n}",
+    "options": [
+     "LateUpdate",
+     "Awake",
+     "Start"
+    ],
+    "answer": "LateUpdate",
+    "explain": "LateUpdate chạy sau mọi Update nên camera không bị giật."
+   },
+   {
+    "id": "3-5-e",
+    "type": "match",
+    "prompt": "Nối triệu chứng với nguyên nhân",
+    "pairs": [
+     [
+      "NullReferenceException",
+      "Quên gán component"
+     ],
+     [
+      "Hàm không được gọi",
+      "Viết start thay vì Start"
+     ],
+     [
+      "Tốc độ tùy máy",
+      "Thiếu Time.deltaTime"
+     ],
+     [
+      "Script không chạy",
+      "Chưa gắn vào object"
+     ]
+    ],
+    "explain": "Đọc triệu chứng, đoán nguyên nhân: đó là nghề của lập trình viên."
+   },
+   {
+    "id": "3-5-f",
+    "type": "choice",
+    "prompt": "health in ra bao nhiêu ở frame thứ ba?",
+    "code": "void Start() { health = 100; }\nvoid Update()\n{\n    health--;\n    Debug.Log(health);\n}",
+    "options": [
+     "97",
+     "99",
+     "100",
+     "3"
+    ],
+    "answer": "97",
+    "explain": "Start đặt 100, mỗi Update trừ 1 trước khi in: 99, 98, 97."
+   },
+   {
+    "id": "3-5-g",
+    "type": "choice",
+    "prompt": "Muốn chỉnh jumpForce trong Inspector mà script khác không sửa được, viết thế nào?",
+    "options": [
+     "[SerializeField] float jumpForce;",
+     "public float jumpForce;",
+     "float jumpForce;",
+     "static float jumpForce;"
+    ],
+    "answer": "[SerializeField] float jumpForce;",
+    "explain": "SerializeField cho Inspector thấy, còn biến vẫn là private."
+   },
+   {
+    "id": "3-5-h",
+    "type": "choice",
+    "prompt": "Hướng nào đưa nhân vật đi lên?",
+    "options": [
+     "Vector3.up",
+     "Vector3.forward",
+     "Vector3.right",
+     "Vector3.zero"
+    ],
+    "answer": "Vector3.up",
+    "explain": "Y là chiều cao. forward là đi tới trước, theo trục Z."
+   }
+  ]
+ }
+]

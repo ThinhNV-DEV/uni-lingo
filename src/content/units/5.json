@@ -1,0 +1,676 @@
+[
+ {
+  "id": "5-1",
+  "intro": [
+   {
+    "title": "Sprite là tấm hình",
+    "text": "Kéo file PNG vào Project, đặt Texture Type là Sprite (2D and UI), rồi kéo vào cảnh. Unity tự gắn Sprite Renderer.",
+    "art": {
+     "kind": "inspector",
+     "name": "Hero",
+     "components": [
+      {
+       "name": "Transform",
+       "fields": []
+      },
+      {
+       "name": "Sprite Renderer",
+       "fields": [
+        [
+         "Sprite",
+         "hero_idle"
+        ],
+        [
+         "Order in Layer",
+         "0"
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "Ai đứng trước, ai đứng sau",
+    "text": "Order in Layer số lớn hơn được vẽ đè lên trên. Sorting Layer gom từng nhóm: nền, nhân vật, hiệu ứng."
+   },
+   {
+    "title": "Vật lý 2D là bộ riêng",
+    "text": "Tên có đuôi 2D: Rigidbody2D, BoxCollider2D, OnTriggerEnter2D. Bản 2D và 3D không chạm được nhau.",
+    "code": "void OnTriggerEnter2D(Collider2D other) { }"
+   }
+  ],
+  "questions": [
+   {
+    "id": "5-1-a",
+    "type": "choice",
+    "prompt": "Nhân vật bị cái cây che mất. Sửa thế nào?",
+    "art": {
+     "kind": "inspector",
+     "name": "Hero",
+     "components": [
+      {
+       "name": "Sprite Renderer",
+       "fields": [
+        [
+         "Sorting Layer",
+         "Default"
+        ],
+        [
+         "Order in Layer",
+         "0"
+        ]
+       ]
+      }
+     ]
+    },
+    "options": [
+     "Tăng Order in Layer của nhân vật",
+     "Tăng Mass của nhân vật",
+     "Đổi tên cái cây",
+     "Phóng to nhân vật"
+    ],
+    "answer": "Tăng Order in Layer của nhân vật",
+    "explain": "Cùng Sorting Layer thì số lớn hơn được vẽ sau, nên nằm trên."
+   },
+   {
+    "id": "5-1-b",
+    "type": "match",
+    "prompt": "Nối bản 3D với bản 2D",
+    "pairs": [
+     [
+      "Rigidbody",
+      "Rigidbody2D"
+     ],
+     [
+      "BoxCollider",
+      "BoxCollider2D"
+     ],
+     [
+      "OnCollisionEnter",
+      "OnCollisionEnter2D"
+     ],
+     [
+      "MeshRenderer",
+      "SpriteRenderer"
+     ]
+    ],
+    "explain": "Gần như giống nhau, chỉ thêm đuôi 2D. Riêng phần vẽ hình đổi sang Sprite."
+   },
+   {
+    "id": "5-1-c",
+    "type": "bug",
+    "prompt": "Nhặt xu trong game 2D mà hàm không bao giờ chạy. Dòng nào sai?",
+    "code": "void OnTriggerEnter(Collider other)\n{\n    Destroy(gameObject);\n}",
+    "answer": 1,
+    "explain": "Game 2D phải dùng OnTriggerEnter2D(Collider2D other)."
+   },
+   {
+    "id": "5-1-d",
+    "type": "choice",
+    "prompt": "Pixel art bị mờ nhòe khi phóng to. Chỉnh gì trong Import Settings?",
+    "options": [
+     "Filter Mode thành Point",
+     "Max Size thành 32",
+     "Wrap Mode thành Repeat",
+     "Bật Mipmap"
+    ],
+    "answer": "Filter Mode thành Point",
+    "explain": "Point giữ cạnh pixel sắc nét, không trộn màu giữa các pixel."
+   },
+   {
+    "id": "5-1-e",
+    "type": "choice",
+    "prompt": "Một tấm hình chứa 8 khung chạy của nhân vật. Cắt ra bằng gì?",
+    "options": [
+     "Sprite Editor",
+     "Animator",
+     "Tile Palette",
+     "Profiler"
+    ],
+    "answer": "Sprite Editor",
+    "explain": "Đặt Sprite Mode là Multiple rồi dùng Slice để cắt."
+   },
+   {
+    "id": "5-1-f",
+    "type": "blank",
+    "prompt": "Lật mặt nhân vật khi đi sang trái",
+    "code": "spriteRenderer.____ = moveX < 0;",
+    "options": [
+     "flipX",
+     "flipY",
+     "color"
+    ],
+    "answer": "flipX",
+    "explain": "flipX lật hình theo chiều ngang, không cần vẽ thêm hình quay trái."
+   },
+   {
+    "id": "5-1-g",
+    "type": "choice",
+    "prompt": "Pixels Per Unit = 16, hình cao 32 pixel. Trong cảnh nó cao mấy đơn vị?",
+    "options": [
+     "2",
+     "16",
+     "32",
+     "0.5"
+    ],
+    "answer": "2",
+    "explain": "32 chia 16 bằng 2."
+   }
+  ]
+ },
+ {
+  "id": "5-2",
+  "intro": [
+   {
+    "title": "Vẽ màn chơi như tô ô vuông",
+    "text": "Tilemap là lưới ô. Chọn một viên gạch trong Tile Palette rồi tô lên lưới.",
+    "art": {
+     "kind": "hierarchy",
+     "items": [
+      "Grid",
+      "  Ground",
+      "  Background"
+     ]
+    }
+   },
+   {
+    "title": "Cho đứng được lên gạch",
+    "text": "Gắn Tilemap Collider 2D, mọi ô đã tô đều có va chạm."
+   },
+   {
+    "title": "Gộp cho mượt",
+    "text": "Thêm Composite Collider 2D để gộp các ô liền nhau thành một khối. Nhân vật không còn vấp ở mối nối."
+   }
+  ],
+  "questions": [
+   {
+    "id": "5-2-a",
+    "type": "choice",
+    "prompt": "Muốn sàn gạch đỡ được nhân vật thì gắn gì vào Tilemap?",
+    "options": [
+     "Tilemap Collider 2D",
+     "Mesh Collider",
+     "Sprite Renderer",
+     "AudioSource"
+    ],
+    "answer": "Tilemap Collider 2D",
+    "explain": "Component này tự tạo va chạm cho mọi ô đã tô."
+   },
+   {
+    "id": "5-2-b",
+    "type": "choice",
+    "prompt": "Nhân vật thỉnh thoảng khựng lại khi chạy trên sàn phẳng. Thêm gì?",
+    "options": [
+     "Composite Collider 2D",
+     "Thêm camera",
+     "Rigidbody 3D",
+     "Một Tilemap nữa"
+    ],
+    "answer": "Composite Collider 2D",
+    "explain": "Nó gộp các ô rời thành một mặt liền, hết mối nối để vấp."
+   },
+   {
+    "id": "5-2-c",
+    "type": "order",
+    "prompt": "Sắp xếp để tạo màn chơi bằng tile",
+    "lines": [
+     "Tạo Tilemap từ menu 2D Object",
+     "Mở Tile Palette",
+     "Kéo sprite gạch vào palette",
+     "Chọn gạch và tô lên cảnh"
+    ],
+    "explain": "Có lưới, có bảng màu, rồi mới tô."
+   },
+   {
+    "id": "5-2-d",
+    "type": "match",
+    "prompt": "Nối lớp Tilemap với việc nó làm",
+    "pairs": [
+     [
+      "Background",
+      "Trang trí phía sau, không va chạm"
+     ],
+     [
+      "Ground",
+      "Đứng lên được"
+     ],
+     [
+      "Spikes",
+      "Chạm vào là mất máu"
+     ]
+    ],
+    "explain": "Tách lớp giúp mỗi lớp có va chạm và thứ tự vẽ riêng."
+   },
+   {
+    "id": "5-2-e",
+    "type": "choice",
+    "prompt": "Rule Tile giúp gì?",
+    "options": [
+     "Tự chọn hình góc, cạnh theo ô bên cạnh",
+     "Tự viết luật chơi",
+     "Tự tạo kẻ địch",
+     "Nén ảnh nhỏ lại"
+    ],
+    "answer": "Tự chọn hình góc, cạnh theo ô bên cạnh",
+    "explain": "Tô một mạch, viền cỏ và góc đất tự khớp."
+   },
+   {
+    "id": "5-2-f",
+    "type": "choice",
+    "prompt": "Các ô gạch có khe hở nhỏ xíu giữa nhau. Nguyên nhân hay gặp?",
+    "options": [
+     "Pixels Per Unit không khớp cỡ ô",
+     "Thiếu Rigidbody2D",
+     "Camera quá xa",
+     "Quên đặt Tag"
+    ],
+    "answer": "Pixels Per Unit không khớp cỡ ô",
+    "explain": "Gạch 16 pixel trên lưới 1 đơn vị thì Pixels Per Unit phải là 16."
+   },
+   {
+    "id": "5-2-g",
+    "type": "choice",
+    "prompt": "Object nào là cha của mọi Tilemap?",
+    "art": {
+     "kind": "hierarchy",
+     "items": [
+      "Main Camera",
+      "Grid",
+      "  Ground",
+      "  Background"
+     ]
+    },
+    "options": [
+     "Grid",
+     "Canvas",
+     "Ground",
+     "Main Camera"
+    ],
+    "answer": "Grid",
+    "explain": "Grid giữ kích thước ô chung cho tất cả các lớp."
+   }
+  ]
+ },
+ {
+  "id": "5-3",
+  "intro": [
+   {
+    "title": "Clip và Animator",
+    "text": "Animation Clip là một động tác: đứng, chạy, nhảy. Animator Controller quyết định lúc nào phát động tác nào."
+   },
+   {
+    "title": "Tham số là công tắc",
+    "text": "Script đổi tham số, Animator nhìn tham số để chuyển động tác.",
+    "code": "animator.SetBool(\"isRunning\", true);"
+   },
+   {
+    "title": "Trigger bật một lần",
+    "text": "Hợp với động tác xảy ra rồi thôi, như chém hay nhảy.",
+    "code": "animator.SetTrigger(\"Attack\");"
+   }
+  ],
+  "questions": [
+   {
+    "id": "5-3-a",
+    "type": "blank",
+    "prompt": "Bật động tác chạy",
+    "code": "animator.____(\"isRunning\", true);",
+    "options": [
+     "SetBool",
+     "SetTrigger",
+     "Play2D"
+    ],
+    "answer": "SetBool",
+    "explain": "isRunning là tham số kiểu bool nên dùng SetBool."
+   },
+   {
+    "id": "5-3-b",
+    "type": "match",
+    "prompt": "Nối tham số với cách dùng",
+    "pairs": [
+     [
+      "Bool isRunning",
+      "Bật tắt khi chạy"
+     ],
+     [
+      "Trigger Attack",
+      "Một nhát chém"
+     ],
+     [
+      "Float Speed",
+      "Trộn từ đi bộ sang chạy"
+     ]
+    ],
+    "explain": "Chọn loại tham số theo cách động tác diễn ra."
+   },
+   {
+    "id": "5-3-c",
+    "type": "choice",
+    "prompt": "Nhấn chém nhưng nhân vật đợi chạy xong mới chém. Sửa ở mũi tên chuyển trạng thái thế nào?",
+    "options": [
+     "Bỏ tích Has Exit Time",
+     "Tăng tốc độ game",
+     "Xóa clip chạy",
+     "Thêm Rigidbody2D"
+    ],
+    "answer": "Bỏ tích Has Exit Time",
+    "explain": "Has Exit Time bắt động tác cũ phát hết mới chuyển."
+   },
+   {
+    "id": "5-3-d",
+    "type": "bug",
+    "prompt": "Animator không phản ứng. Tham số tên là isRunning. Dòng nào sai?",
+    "code": "void Update()\n{\n    float x = ReadInput();\n    animator.SetBool(\"IsRunning\", x != 0);\n}",
+    "answer": 4,
+    "explain": "Tên tham số phân biệt hoa thường: phải là isRunning."
+   },
+   {
+    "id": "5-3-e",
+    "type": "order",
+    "prompt": "Sắp xếp để làm động tác đi bộ",
+    "lines": [
+     "Chọn nhân vật trong Hierarchy",
+     "Mở cửa sổ Animation, tạo clip",
+     "Kéo các khung hình vào",
+     "Bật Loop Time cho clip"
+    ],
+    "explain": "Đi bộ cần lặp lại, nên đừng quên Loop Time."
+   },
+   {
+    "id": "5-3-f",
+    "type": "choice",
+    "prompt": "Khung tròn màu cam trong Animator nghĩa là gì?",
+    "options": [
+     "Trạng thái chạy đầu tiên",
+     "Trạng thái bị lỗi",
+     "Trạng thái cuối",
+     "Trạng thái đang khóa"
+    ],
+    "answer": "Trạng thái chạy đầu tiên",
+    "explain": "Nhấp phải vào trạng thái khác, chọn Set as Layer Default State để đổi."
+   },
+   {
+    "id": "5-3-g",
+    "type": "choice",
+    "prompt": "Muốn phát tiếng bước chân đúng lúc bàn chân chạm đất thì dùng gì?",
+    "options": [
+     "Animation Event",
+     "Thêm Canvas",
+     "Rule Tile",
+     "Sorting Layer"
+    ],
+    "answer": "Animation Event",
+    "explain": "Animation Event gọi một hàm tại đúng khung hình bạn đánh dấu."
+   }
+  ]
+ },
+ {
+  "id": "5-4",
+  "intro": [
+   {
+    "title": "Camera cũng là GameObject",
+    "text": "Muốn camera theo nhân vật, chỉ cần đổi vị trí của nó mỗi frame, trong LateUpdate.",
+    "code": "void LateUpdate()\n{\n    transform.position = target.position + offset;\n}"
+   },
+   {
+    "title": "Đừng quên trục Z",
+    "text": "Camera 2D thường đứng ở Z = -10. Chép nguyên vị trí nhân vật, Z thành 0 và màn hình trống trơn."
+   },
+   {
+    "title": "Cinemachine làm giúp",
+    "text": "Gói miễn phí của Unity: bám mượt, vùng chết, giới hạn màn. Trong Unity 6, thêm một Cinemachine Camera là chạy."
+   }
+  ],
+  "questions": [
+   {
+    "id": "5-4-a",
+    "type": "choice",
+    "prompt": "Camera bám nhân vật, màn hình bỗng trống trơn. Lý do hay gặp nhất?",
+    "art": {
+     "kind": "inspector",
+     "name": "Main Camera",
+     "components": [
+      {
+       "name": "Transform",
+       "fields": [
+        [
+         "Position",
+         "4  1  0"
+        ]
+       ]
+      },
+      {
+       "name": "Camera",
+       "fields": [
+        [
+         "Projection",
+         "Orthographic"
+        ]
+       ]
+      }
+     ]
+    },
+    "options": [
+     "Camera có Z = 0",
+     "Thiếu ánh sáng",
+     "Nhân vật quá nhỏ",
+     "Quên lưu cảnh"
+    ],
+    "answer": "Camera có Z = 0",
+    "explain": "Camera nằm cùng mặt phẳng với sprite nên không thấy gì."
+   },
+   {
+    "id": "5-4-b",
+    "type": "match",
+    "prompt": "Nối kiểu camera với cảm giác",
+    "pairs": [
+     [
+      "Orthographic",
+      "Phẳng, không có xa gần"
+     ],
+     [
+      "Perspective",
+      "Vật ở xa trông nhỏ hơn"
+     ],
+     [
+      "Size",
+      "Độ rộng khung nhìn 2D"
+     ]
+    ],
+    "explain": "Game 2D gần như luôn dùng Orthographic."
+   },
+   {
+    "id": "5-4-c",
+    "type": "blank",
+    "prompt": "Camera trôi mượt về phía nhân vật",
+    "code": "transform.position = Vector3.____(transform.position, goal, 5f * Time.deltaTime);",
+    "options": [
+     "Lerp",
+     "Distance",
+     "Dot"
+    ],
+    "answer": "Lerp",
+    "explain": "Lerp đi một phần quãng đường mỗi frame nên trông mềm mại."
+   },
+   {
+    "id": "5-4-d",
+    "type": "bug",
+    "prompt": "Camera giật khi nhân vật chạy. Dòng nào nên đổi?",
+    "code": "void Update()\n{\n    transform.position = target.position + offset;\n}",
+    "answer": 1,
+    "explain": "Đổi Update thành LateUpdate để camera đi sau khi nhân vật đã di chuyển xong."
+   },
+   {
+    "id": "5-4-e",
+    "type": "choice",
+    "prompt": "Muốn khung nhìn 2D rộng hơn, thấy nhiều cảnh hơn?",
+    "options": [
+     "Tăng Orthographic Size",
+     "Tăng Z của camera",
+     "Giảm Orthographic Size",
+     "Đổi Tag"
+    ],
+    "answer": "Tăng Orthographic Size",
+    "explain": "Với Orthographic, đẩy camera ra xa không làm hình nhỏ đi."
+   },
+   {
+    "id": "5-4-f",
+    "type": "choice",
+    "prompt": "Vùng chết (Dead Zone) của Cinemachine để làm gì?",
+    "options": [
+     "Nhân vật nhúc nhích nhẹ thì camera đứng yên",
+     "Giết kẻ địch vào vùng đó",
+     "Chỗ camera không vẽ",
+     "Tắt âm thanh"
+    ],
+    "answer": "Nhân vật nhúc nhích nhẹ thì camera đứng yên",
+    "explain": "Nhờ vậy màn hình không lắc theo từng bước nhỏ."
+   },
+   {
+    "id": "5-4-g",
+    "type": "choice",
+    "prompt": "Nền núi xa trôi chậm hơn nền cây gần. Hiệu ứng này tên gì?",
+    "options": [
+     "Parallax",
+     "Bloom",
+     "Raycast",
+     "Culling"
+    ],
+    "answer": "Parallax",
+    "explain": "Xa trôi chậm, gần trôi nhanh: mắt người tự cảm thấy chiều sâu."
+   }
+  ]
+ },
+ {
+  "id": "5-5",
+  "intro": [],
+  "questions": [
+   {
+    "id": "5-5-a",
+    "type": "order",
+    "prompt": "Sắp xếp các bước làm platformer",
+    "lines": [
+     "Tô sàn bằng Tilemap",
+     "Gắn Tilemap Collider 2D",
+     "Thêm nhân vật có Rigidbody2D",
+     "Viết script chạy và nhảy",
+     "Cho camera bám theo"
+    ],
+    "explain": "Mỗi bước xong là nhấn Play thử một lần."
+   },
+   {
+    "id": "5-5-b",
+    "type": "choice",
+    "prompt": "Nhân vật 2D ngã lăn quay khi chạm cạnh sàn. Chỉnh gì?",
+    "art": {
+     "kind": "inspector",
+     "name": "Hero",
+     "components": [
+      {
+       "name": "Rigidbody 2D",
+       "fields": [
+        [
+         "Gravity Scale",
+         "3"
+        ],
+        [
+         "Freeze Rotation",
+         "Tắt"
+        ]
+       ]
+      }
+     ]
+    },
+    "options": [
+     "Freeze Rotation Z trên Rigidbody2D",
+     "Tăng Gravity Scale",
+     "Xóa Collider",
+     "Tăng Order in Layer"
+    ],
+    "answer": "Freeze Rotation Z trên Rigidbody2D",
+    "explain": "Khóa xoay Z để nhân vật luôn đứng thẳng."
+   },
+   {
+    "id": "5-5-c",
+    "type": "bug",
+    "prompt": "Nhân vật 2D không nhảy. Dòng nào không biên dịch được?",
+    "code": "Rigidbody2D rb;\n\nvoid Jump()\n{\n    rb.AddForce(Vector2.up * 8f, ForceMode.Impulse);\n}",
+    "answer": 5,
+    "explain": "Bản 2D dùng ForceMode2D.Impulse."
+   },
+   {
+    "id": "5-5-d",
+    "type": "blank",
+    "prompt": "Kiểm tra chân có chạm đất không, bản 2D",
+    "code": "grounded = Physics2D.____(feet.position, 0.1f, groundLayer);",
+    "options": [
+     "OverlapCircle",
+     "OverlapSphere",
+     "DrawRay"
+    ],
+    "answer": "OverlapCircle",
+    "explain": "Vẽ một vòng tròn nhỏ dưới chân, chạm layer đất là đang đứng."
+   },
+   {
+    "id": "5-5-e",
+    "type": "match",
+    "prompt": "Nối cảm giác với cách chỉnh",
+    "pairs": [
+     [
+      "Nhảy lơ lửng như trên mặt trăng",
+      "Tăng Gravity Scale"
+     ],
+     [
+      "Bám dính vào tường",
+      "Dùng vật liệu ma sát 0"
+     ],
+     [
+      "Hình pixel bị nhòe",
+      "Filter Mode: Point"
+     ]
+    ],
+    "explain": "Cảm giác điều khiển là thứ người chơi nhớ nhất."
+   },
+   {
+    "id": "5-5-f",
+    "type": "choice",
+    "prompt": "Coyote time cho phép người chơi làm gì?",
+    "options": [
+     "Nhảy được một thoáng sau khi rời mép",
+     "Chạy nhanh hơn",
+     "Hồi sinh tại chỗ",
+     "Đi xuyên tường"
+    ],
+    "answer": "Nhảy được một thoáng sau khi rời mép",
+    "explain": "Khoảng 0.1 giây thôi, nhưng người chơi sẽ thấy game công bằng hơn hẳn."
+   },
+   {
+    "id": "5-5-g",
+    "type": "choice",
+    "prompt": "Đang chạy, nhân vật chuyển sang động tác nhảy khi nào?",
+    "code": "animator.SetBool(\"isGrounded\", grounded);",
+    "options": [
+     "Khi tham số isGrounded thành false",
+     "Khi đổi Scene",
+     "Khi Order in Layer tăng",
+     "Ngẫu nhiên"
+    ],
+    "answer": "Khi tham số isGrounded thành false",
+    "explain": "Script cập nhật tham số, Animator lo phần chuyển."
+   },
+   {
+    "id": "5-5-h",
+    "type": "choice",
+    "prompt": "Cầu mỏng: nhảy từ dưới lên xuyên qua được, từ trên xuống thì đứng được. Dùng gì?",
+    "options": [
+     "Platform Effector 2D",
+     "Hai camera",
+     "Composite Collider 2D",
+     "Mesh Collider"
+    ],
+    "answer": "Platform Effector 2D",
+    "explain": "Bật Use One Way và Used By Effector trên Collider."
+   }
+  ]
+ }
+]
