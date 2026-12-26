@@ -12,6 +12,14 @@ npm test           # có cả test chạy C# thật qua WebAssembly
 npm run lint && npm run typecheck
 ```
 
+## Đưa lên Vercel
+
+1. Vào https://vercel.com/new, đăng nhập bằng GitHub và Import repo `uni-lingo`. Nếu không thấy repo, cấp quyền cho Vercel GitHub App.
+2. Giữ nguyên mọi cài đặt (đã có trong `vercel.json`), không cần biến môi trường, nhấn Deploy.
+3. Vào Settings > Environments > Production > Branch Tracking, đổi thành `develop` rồi Save.
+
+Từ đó mỗi lần push lên `develop` là trang chính tự cập nhật, các nhánh khác có link xem trước riêng.
+
 ## Thêm bài học
 
 1. Tạo `src/content/lessons/<chặng>-<bài>.json` theo `src/content/schema.ts`.
