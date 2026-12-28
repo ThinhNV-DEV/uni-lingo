@@ -1,10 +1,12 @@
 "use client";
 
 import { Boxes, FilePlus2, Lightbulb, Pause, Play, Redo2, RotateCcw, StepForward, Undo2 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { challenges, judge, type Challenge } from "@/content/challenges";
+import { accountsEnabled, useAccount } from "@/lib/account";
 import { explainDiagnostic, explainRuntimeError, RuntimeHungError, type CsharpRuntime, type Diagnostic, type Edit, type RuntimeStatus, type ScriptInfo, type Shape, type Snapshot } from "@/lib/csharp";
-import { classNameOf, keysIn, refreshGames, scriptTemplate, useGames, type ScriptFile } from "@/lib/games";
+import { classNameOf, duplicateGame, keysIn, loadGame, refreshGames, saveGame, scriptTemplate, useGames, type ScriptFile } from "@/lib/games";
 import { PressedKeys } from "@/lib/pressed-keys";
 import { useProgress } from "@/lib/progress";
 import { addComponent, create, deleteScript, duplicate, isScript, remove, removeComponent, renameScript, reparent, setField, withoutField, type SceneDoc } from "@/lib/scene-doc";
@@ -24,6 +26,7 @@ import { previewOf } from "./stage";
 
 const MAX_LOG_LINES = 200;
 const MAX_UNDO = 60;
+const UNITY_NAMES = /^(MonoBehaviour|Object|Component|Behaviour|Collider|Renderer|Vector[23]|Quaternion|Color|Time|Debug|Physics|Random|Input|Keyboard|Mathf|Collision|Ray|Material|Space)$/;
 /** Gõ xong bao lâu thì tự biên dịch lại, như khi Unity thấy file script đổi. */
 const RECOMPILE_MS = 800;
 const REDRAW_MS = 100;
@@ -45,7 +48,7 @@ type Props = {
   onOpenChallenge: (id: string) => void;
   onOpenGame: (id: string) => void;
   onNewGame: () => boolean;
-  onDeleteGame: () => void;
+  onDeleteGame: (id: string) => void;
   onNext: () => void;
 };
 
@@ -70,6 +73,7 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
   const solved = useProgress((s) => s.challenges);
   const completeChallenge = useProgress((s) => s.completeChallenge);
   const games = useGames((s) => s.games);
+  const account = useAccount();
 
   const [name, setName] = useState(work.name);
   const [files, setFiles] = useState(work.files);
@@ -356,7 +360,7 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
     const made = duplicate(live.current.doc, id);
     restructure(made.doc, made.id);
   }
-  const rename = () => { setTab("inspector"); requestAnimationFrame(() => document.getElementById(NAME_INPUT)?.focus()); };
+  const rename = (id: number) => { if (id !== live.current.selected) select(id); setTab("inspector"); requestAnimationFrame(() => (document.getElementById(NAME_INPUT) as HTMLInputElement | null)?.select()); };
 
   function shortcuts(e: React.KeyboardEvent) {
     if (locked || (e.target as HTMLElement).closest("input, select, textarea, .cm-editor, dialog")) return;
@@ -367,7 +371,7 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
       : !selected ? undefined
       : mod && key === "d" ? () => copy(selected)
       : e.key === "Delete" || (e.key === "Backspace" && e.metaKey) ? () => restructure(remove(live.current.doc, selected), 0)
-      : e.key === "F2" ? rename : undefined;
+      : e.key === "F2" ? () => rename(selected) : undefined;
     if (act) { e.preventDefault(); act(); }
   }
 
@@ -400,14 +404,15 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
     for (let i = 2; live.current.files.some((f) => classNameOf(f.code) === free); i++) free = `${stem}Script${i}`;
     return free;
   };
+  const checkClass = (v: string) => (!/^[A-Za-z_]\w*$/.test(v) ? "Chỉ dùng chữ không dấu, số và dấu gạch dưới, không bắt đầu bằng số."
+    : live.current.files.some((f) => classNameOf(f.code) === v) ? "Đã có script tên này."
+    : !isScript(v) || UNITY_NAMES.test(v) ? "Unity đã dùng tên này, hãy chọn tên khác." : undefined);
   const askScript = (attachTo?: number) => setAsk({
     title: "Script mới", confirm: "Tạo",
     text: attachTo ? "Script sẽ được gắn luôn vào object đang chọn." : undefined,
     input: {
       label: "Tên class", initial: suggest(snapshot.objects.find((o) => o.id === attachTo)?.name ?? "New"),
-      check: (v) => (!/^[A-Za-z_]\w*$/.test(v) ? "Chỉ dùng chữ không dấu, số và dấu gạch dưới, không bắt đầu bằng số."
-        : live.current.files.some((f) => classNameOf(f.code) === v) ? "Đã có script tên này."
-        : !isScript(v) || /^(MonoBehaviour|Object|Component|Behaviour|Collider|Renderer|Vector[23]|Quaternion|Color|Time|Debug|Physics|Random|Input|Keyboard|Mathf|Collision|Ray|Material|Space)$/.test(v) ? "Unity đã dùng tên này, hãy chọn tên khác." : undefined),
+      check: checkClass,
     },
     onConfirm: (type) => {
       const id = Math.max(0, ...live.current.files.map((f) => f.id)) + 1;
@@ -418,8 +423,27 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
       void refresh();
     },
   });
-  const askDeleteScript = () => {
-    const target = live.current.files.find((f) => f.id === fileId);
+  const askRenameScript = (id: number) => {
+    const old = classNameOf(live.current.files.find((f) => f.id === id)?.code ?? "");
+    if (!old) return say([{ level: "error", text: "Script này chưa có class nên chưa đổi tên được." }]);
+    setAsk({
+      title: `Đổi tên ${old}.cs`, text: "Tên class trong mọi script được đổi theo.", confirm: "Đổi tên",
+      input: { label: "Tên class", initial: old, check: (v) => (v === old ? undefined : checkClass(v)) },
+      onConfirm: (type) => {
+        if (type === old) return;
+        const word = new RegExp(`\\b${old}\\b`, "g");
+        putFiles(live.current.files.map((f) => ({ ...f, code: f.code.replace(word, type) })));
+        setVersion((v) => v + 1);
+        void refresh();
+      },
+    });
+  };
+  const attachScript = (id: number) => {
+    const type = classNameOf(live.current.files.find((f) => f.id === id)?.code ?? "");
+    if (type && live.current.selected) restructure(addComponent(live.current.doc, live.current.selected, type));
+  };
+  const askDeleteScript = (id: number) => {
+    const target = live.current.files.find((f) => f.id === id);
     if (target) setAsk({
       title: `Xóa ${fileName(target)}?`, text: "Script cũng bị gỡ khỏi mọi object. Không hoàn tác được.", confirm: "Xóa", danger: true,
       onConfirm: () => {
@@ -427,12 +451,37 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
         const type = classNameOf(target.code);
         const rest = l.files.filter((f) => f !== target);
         putFiles(rest);
-        setFileId(rest[0]?.id);
+        if (fileId === id) setFileId(rest[0]?.id);
         for (const t of new Set([type, target.type])) if (t) changeDoc(deleteScript(l.doc, t));
         void refresh();
       },
     });
   };
+
+  // ---- Các game trong Project ----
+
+  function setGameName(next: string) {
+    setName(next);
+    live.current.name = next.trim() || "Game chưa đặt tên";
+    save();
+    refreshGames();
+  }
+  const nameOfGame = (id: string) => (id === work.id ? live.current.name : games.find((g) => g.id === id)?.name ?? "game");
+  const askRenameGame = (id: string) => setAsk({
+    title: "Đổi tên game", confirm: "Đổi tên",
+    input: { label: "Tên game", initial: nameOfGame(id), check: (v) => (!v ? "Hãy nhập tên." : v.length > 40 ? "Tên dài tối đa 40 chữ." : undefined) },
+    onConfirm: (next) => {
+      if (id === work.id) return setGameName(next);
+      const other = loadGame(id);
+      if (other && !saveGame({ ...other, name: next })) say([NOT_SAVED]);
+      refreshGames();
+    },
+  });
+  const askDeleteGame = (id: string) => setAsk({
+    title: `Xóa ${nameOfGame(id)}?`, confirm: "Xóa", danger: true,
+    text: account.user ? "Cả cảnh và script của game này sẽ mất hẳn, trên máy này và trên tài khoản." : "Cả cảnh và script của game này sẽ mất hẳn.",
+    onConfirm: () => onDeleteGame(id),
+  });
 
   const inPlay = phase !== "edit" && phase !== "compiling";
   const locked = !ready || phase !== "edit";
@@ -470,7 +519,7 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
   const startGame = () => { if (!onNewGame()) say([NOT_SAVED]); };
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-u-bar text-u-text" onKeyDown={shortcuts}>
+    <div className="flex h-full min-h-0 flex-col bg-u-bar text-u-text" onKeyDown={shortcuts} onContextMenu={(e) => { if (!(e.target as HTMLElement).closest("input, textarea, .cm-editor")) e.preventDefault(); }}>
       <div className="flex items-center gap-3 bg-card px-3 py-2 text-ink max-lg:gap-1 lg:px-4">
         <Cubi hat={challenge ? UNIT_HATS[challenge.unit - 1] : undefined} className="w-11 shrink-0 max-lg:hidden" />
         <div className="min-w-0 flex-1">
@@ -482,8 +531,11 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
             </>
           ) : (
             <>
-              <h1><input aria-label="Tên game" value={name} maxLength={40} onChange={(e) => { setName(e.target.value); live.current.name = e.target.value.trim() || "Game chưa đặt tên"; save(); refreshGames(); }} className="-ml-1.5 w-full max-w-sm rounded-lg border-2 border-transparent bg-transparent px-1 text-lg leading-tight font-bold outline-none hover:border-line focus:border-brand max-lg:text-base" /></h1>
-              <p className="text-[15px] leading-snug text-muted max-lg:text-sm">Scene tự do, tự lưu trong trình duyệt này.</p>
+              <h1><input aria-label="Tên game" value={name} maxLength={40} onChange={(e) => setGameName(e.target.value)} className="-ml-1.5 w-full max-w-sm rounded-lg border-2 border-transparent bg-transparent px-1 text-lg leading-tight font-bold outline-none hover:border-line focus:border-brand max-lg:text-base" /></h1>
+              <p className="text-[15px] leading-snug text-muted max-lg:text-sm">
+                {!account.user ? <>Tự lưu trong trình duyệt này.{accountsEnabled && account.ready && <> <Link href="/account" className="font-bold text-brand-ink underline">Đăng nhập</Link> để giữ cả trên tài khoản.</>}</>
+                  : account.games === "saved" ? "Đã lưu lên tài khoản." : account.games === "saving" ? "Đang lưu lên tài khoản..." : "Chưa lưu được lên tài khoản, nhưng vẫn còn trong trình duyệt này."}
+              </p>
             </>
           )}
         </div>
@@ -605,10 +657,14 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
               <Project
                 challenges={challenges} solved={solved} games={games} current={work.id}
                 onOpenChallenge={onOpenChallenge} onOpenGame={onOpenGame} onNewGame={startGame}
-                onDeleteGame={challenge ? undefined : () => setAsk({ title: `Xóa ${live.current.name}?`, text: "Cả cảnh và script của game này sẽ mất hẳn.", confirm: "Xóa", danger: true, onConfirm: onDeleteGame })}
+                onRenameGame={askRenameGame} onDeleteGame={askDeleteGame} onDuplicateGame={(id) => { if (!duplicateGame(id)) say([NOT_SAVED]); }}
+                onResetChallenge={resetAll}
                 scripts={files.map((f) => ({ id: f.id, name: fileName(f) }))} script={fileId} onOpenScript={openFile}
                 onNewScript={challenge || locked ? undefined : () => askScript()}
+                onRenameScript={challenge || locked ? undefined : askRenameScript}
+                onAttachScript={challenge || locked ? undefined : attachScript}
                 onDeleteScript={challenge || locked ? undefined : askDeleteScript}
+                target={object?.name}
               />
             </Panel>
             <Panel title="Console" hidden={tab !== "console"} className="flex-1">

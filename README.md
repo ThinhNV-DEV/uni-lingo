@@ -20,7 +20,7 @@ npm run lint && npm run typecheck
 
 Từ đó mỗi lần push lên `develop` là trang chính tự cập nhật, các nhánh khác có link xem trước riêng.
 
-## Bật đăng nhập và lưu tiến độ
+## Bật đăng nhập, lưu tiến độ và game
 
 Chưa nối Supabase thì app vẫn chạy bình thường, tiến độ chỉ lưu trong trình duyệt.
 
@@ -35,6 +35,8 @@ Muốn có nút Google hoặc GitHub thì bật ở Sign In / Providers, app t�
 Chạy trên máy: đặt `NEXT_PUBLIC_SUPABASE_URL` và `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` trong `.env.local`. Không bao giờ đặt `SUPABASE_SECRET_KEY` dưới tên bắt đầu bằng `NEXT_PUBLIC_`.
 
 Mỗi người có một dòng trong bảng `progress` và chỉ đọc, ghi được dòng của mình. Cách gộp khi học trên nhiều máy nằm ở `src/lib/merge.ts`.
+
+Game tự làm nằm trong bảng `games`, mỗi game một dòng, tối đa 100 game mỗi người. Hai máy cùng sửa một game thì giữ cả hai bản (`src/lib/games-sync.ts`). Mỗi lần `supabase/schema.sql` có thêm bảng, chạy lại cả file trong SQL Editor.
 
 ## Thêm bài học
 
@@ -53,7 +55,7 @@ Thử thách code nằm trong `src/content/challenges.ts`.
 - Three.js vẽ lại cảnh từ snapshot mỗi frame.
 - `csharp/Runner/Inspector.cs`: đọc và ghi các ô Inspector trên object thật, theo đúng luật của Unity (trường public hoặc có `[SerializeField]`).
 - `src/components/workshop`: giao diện Editor gồm Hierarchy, Project, Inspector, Scene, Game và Console.
-- `src/lib/scene-doc.ts`, `src/lib/games.ts`: cảnh đang soạn và các game tự làm, lưu trong localStorage của trình duyệt.
+- `src/lib/scene-doc.ts`, `src/lib/games.ts`: cảnh đang soạn và các game tự làm, lưu trong localStorage và theo tài khoản nếu có đăng nhập.
 
 Sau khi sửa `csharp/`, cài .NET SDK 10 rồi chạy `npm run build:csharp`.
 

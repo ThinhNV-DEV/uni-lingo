@@ -1,5 +1,7 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { create } from "zustand";
+import { asGame, clearGames, useGames } from "./games";
+import { hasUnsavedGames, syncGames, type GamesRemote } from "./games-sync";
 import { useProgress } from "./progress";
 import { clearLocal, hasUnsaved, reloadLocal, syncProgress, useSync, type Remote } from "./sync";
 
@@ -14,12 +16,14 @@ type Account = {
   ready: boolean;
   user: { id: string; email: string; name: string } | null;
   sync: "saving" | "saved" | "error";
+  /** Như `sync`, cho các game tự làm. */
+  games: "saving" | "saved" | "error";
   /** Vừa mở link đặt lại mật khẩu. */
   recovering: boolean;
   /** Link trong email đã hỏng hoặc đăng nhập bằng dịch vụ ngoài bị từ chối. */
   linkFailed: boolean;
 };
-export const useAccount = create<Account>()(() => ({ ready: false, user: null, sync: "saving", recovering: false, linkFailed: false }));
+export const useAccount = create<Account>()(() => ({ ready: false, user: null, sync: "saving", games: "saving", recovering: false, linkFailed: false }));
 
 let loading: Promise<SupabaseClient> | undefined;
 export function supabase(): Promise<SupabaseClient> {
@@ -49,6 +53,44 @@ async function remoteFor(userId: string): Promise<Remote> {
   };
 }
 
+async function gamesFor(userId: string): Promise<GamesRemote> {
+  const client = await supabase();
+  const table = () => client.from("games");
+  return {
+    list: async () => {
+      const { data, error } = await table().select("id, write_id").eq("user_id", userId);
+      if (error) throw error;
+      return data.map((r) => ({ id: r.id, writeId: r.write_id }));
+    },
+    get: async (id) => {
+      const { data, error } = await table().select("data, write_id").eq("user_id", userId).eq("id", id).maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const game = asGame(data.data, id);
+      if (!game) throw Object.assign(new Error("Game trên tài khoản bị hỏng"), { code: "local" });
+      return { game, writeId: data.write_id };
+    },
+    put: async (game, writeId, seen) => {
+      const row = { data: game, write_id: writeId, updated_at: new Date().toISOString() };
+      if (seen === null) {
+        const { error } = await table().insert({ user_id: userId, id: game.id, ...row });
+        if (error && error.code !== "23505") throw error;
+        return !error;
+      }
+      const { data, error } = await table().update(row).eq("user_id", userId).eq("id", game.id).eq("write_id", seen).select("write_id");
+      if (error) throw error;
+      return data.length === 1;
+    },
+    remove: async (id, seen) => {
+      const { data, error } = await table().delete().eq("user_id", userId).eq("id", id).eq("write_id", seen).select("write_id");
+      if (error) throw error;
+      return data.length === 1;
+    },
+  };
+}
+/** Chủ trang chưa chạy phần SQL tạo bảng games: thử lại liên tục cũng vô ích. */
+const noTable = (error: unknown) => ["PGRST205", "42P01"].includes((error as { code?: string }).code ?? "");
+
 let timer: ReturnType<typeof setTimeout> | undefined;
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -58,17 +100,34 @@ export function syncNow(): Promise<boolean> {
   const run = async (): Promise<boolean> => {
     const user = useAccount.getState().user;
     if (!user) return false;
-    useAccount.setState({ sync: "saving" });
+    const retry = () => { clearTimeout(timer); timer = setTimeout(syncNow, 30_000); };
+    let ok = true;
+    useAccount.setState({ sync: "saving", games: "saving" });
     try {
       await syncProgress(await remoteFor(user.id), user.id);
       useAccount.setState({ sync: "saved" });
-      return true;
     } catch (error) {
       console.warn("Chưa đồng bộ được tiến độ", error);
       useAccount.setState({ sync: "error" });
-      timer = setTimeout(syncNow, 30_000);
-      return false;
+      retry();
+      ok = false;
+      // Mất mạng thì phần game cũng hỏng, đừng bắt người dùng chờ thêm một lượt
+      if (!(error as { code?: string }).code) {
+        useAccount.setState({ games: "error" });
+        return false;
+      }
     }
+    try {
+      await syncGames(await gamesFor(user.id), user.id);
+      // Vừa sửa thêm trong lúc gửi: lượt sau đã được hẹn
+      useAccount.setState({ games: hasUnsavedGames() ? "saving" : "saved" });
+    } catch (error) {
+      console.warn("Chưa đồng bộ được game", error);
+      useAccount.setState({ games: hasUnsavedGames() || !noTable(error) ? "error" : "saved" });
+      if (!noTable(error)) retry();
+      ok = false;
+    }
+    return ok;
   };
   const next = queue.then(async (): Promise<boolean> => (navigator.locks ? await navigator.locks.request("unilingo-sync", run) : run()));
   queue = next.catch(() => {});
@@ -105,12 +164,18 @@ export function startAccount(): () => void {
     clearTimeout(timer);
     timer = setTimeout(syncNow, 1500);
   });
+  const stopGames = useGames.subscribe((s, old) => {
+    if (s.edits === old.edits || !useAccount.getState().user) return;
+    if (useAccount.getState().games !== "saving") useAccount.setState({ games: "saving" });
+    clearTimeout(timer);
+    timer = setTimeout(syncNow, 2500);
+  });
   const onVisibility = () => {
-    if (useAccount.getState().user && (document.visibilityState === "visible" || hasUnsaved())) void syncNow();
+    if (useAccount.getState().user && (document.visibilityState === "visible" || hasUnsaved() || hasUnsavedGames())) void syncNow();
   };
   const onOnline = () => void syncNow();
   const onStorage = (e: StorageEvent) => {
-    if (e.key?.startsWith("unilingo")) void reloadLocal();
+    if (e.key === "unilingo" || e.key === "unilingo-sync") void reloadLocal();
   };
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("online", onOnline);
@@ -120,6 +185,7 @@ export function startAccount(): () => void {
     clearTimeout(timer);
     unsubscribe();
     stopWatching();
+    stopGames();
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("online", onOnline);
     window.removeEventListener("storage", onStorage);
@@ -128,11 +194,12 @@ export function startAccount(): () => void {
 
 /** Trả false khi còn phần chưa lưu lên mạng và chưa được phép bỏ. */
 export async function signOut(discardUnsaved: boolean): Promise<boolean> {
-  if (!(await syncNow()) && !discardUnsaved && (hasUnsaved() || useSync.getState().owner === null)) return false;
+  if (!(await syncNow()) && !discardUnsaved && (hasUnsaved() || hasUnsavedGames() || useSync.getState().owner === null)) return false;
   const { auth } = await supabase();
-  // Xóa trước khi chờ mạng: đóng tab giữa chừng cũng không để lại tiến độ cho người dùng sau
+  // Xóa trước khi chờ mạng: đóng tab giữa chừng cũng không để lại tiến độ và game cho người dùng sau
   useAccount.setState({ user: null });
   clearLocal();
+  clearGames();
   await auth.signOut({ scope: "local" });
   return true;
 }

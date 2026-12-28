@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronRight, EllipsisVertical, Plus } from "lucide-react";
 import { useState } from "react";
 import type { Shape, SnapshotObject } from "@/lib/csharp";
-import { Menu, type MenuItem } from "./menu";
+import { ContextMenu, Menu, menuAt, type MenuAt, type MenuItem } from "./menu";
 
 export function CubeGlyph({ size = 15, dim }: { size?: number; dim?: boolean }) {
   return <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden className={`shrink-0 ${dim ? "opacity-50" : ""}`}><path d="M8 1 14.5 4.5v7L8 15 1.5 11.5v-7Z" fill="#b8b8b8" /><path d="M8 8 14.5 4.5v7L8 15Z" fill="#7d7d7d" /><path d="M8 1 14.5 4.5 8 8 1.5 4.5Z" fill="#e4e4e4" /></svg>;
@@ -13,13 +13,13 @@ export function UnityGlyph() {
 }
 
 const SHAPES: [Shape, string][] = [["cube", "Cube"], ["sphere", "Sphere"], ["capsule", "Capsule"], ["cylinder", "Cylinder"], ["plane", "Plane"]];
-const makeItems = (make: (shape: Shape) => void): MenuItem[] => [
-  { label: "Create Empty", onSelect: () => make("empty") },
+const makeItems = (make: (shape: Shape) => void, disabled?: boolean): MenuItem[] => [
+  { label: "Create Empty", disabled, onSelect: () => make("empty") },
   { heading: "3D Object" },
-  ...SHAPES.map(([shape, label]) => ({ label, onSelect: () => make(shape) })),
+  ...SHAPES.map(([shape, label]) => ({ label, disabled, onSelect: () => make(shape) })),
   { heading: "Khác" },
-  { label: "Camera", onSelect: () => make("camera") },
-  { label: "Directional Light", onSelect: () => make("light") },
+  { label: "Camera", disabled, onSelect: () => make("camera") },
+  { label: "Directional Light", disabled, onSelect: () => make("light") },
 ];
 
 type Props = {
@@ -32,7 +32,7 @@ type Props = {
   onCreate: (shape: Shape, parent?: number) => void;
   onDuplicate: (id: number) => void;
   onDelete: (id: number) => void;
-  onRename: () => void;
+  onRename: (id: number) => void;
   onReparent: (id: number, parent?: number) => void;
 };
 
@@ -42,10 +42,24 @@ export function Hierarchy({ sceneName, objects, selected, onSelect, locked, onCr
   /** Object đang được rê tới, 0 là ngoài cùng. */
   const [over, setOver] = useState<number | null>(null);
 
+  const [menu, setMenu] = useState<MenuAt | null>(null);
+
   const byId = new Map(objects.map((o) => [o.id, o]));
   const above = (o: SnapshotObject) => { const line = []; for (let p = o.parent; p; p = byId.get(p)?.parent) line.push(p); return line; };
   const parents = new Set(objects.map((o) => o.parent));
   const current = byId.get(selected);
+
+  /** Lệnh cho một object, dùng chung cho nút ⋮ và chuột phải. */
+  const commands = (o: SnapshotObject): MenuItem[] => [
+    { heading: locked ? `${o.name} (dừng Play để sửa)` : o.name },
+    { label: "Rename", hint: "F2", disabled: locked, onSelect: () => onRename(o.id) },
+    { label: "Duplicate", hint: "Ctrl+D", disabled: locked, onSelect: () => onDuplicate(o.id) },
+    { label: "Delete", hint: "Del", disabled: locked, onSelect: () => onDelete(o.id) },
+    { label: "Đưa ra ngoài cùng", disabled: locked || !o.parent, onSelect: () => onReparent(o.id) },
+    "-",
+    { heading: "Tạo object con" },
+    ...makeItems((shape) => { setClosed(closed.filter((c) => c !== o.id)); onCreate(shape, o.id); }, locked),
+  ];
 
   const canDrop = (target: number) => dragging !== 0 && target !== dragging && !(target && above(byId.get(target)!).includes(dragging));
   const dropProps = (target: number) => ({
@@ -59,18 +73,9 @@ export function Hierarchy({ sceneName, objects, selected, onSelect, locked, onCr
       <div className="flex h-6 shrink-0 items-center border-b border-u-bar bg-u-head max-lg:h-11">
         <Menu label="Tạo object" disabled={locked} className={tool} items={makeItems((shape) => onCreate(shape))}><Plus size={16} /></Menu>
         <span className="flex-1" />
-        <Menu label="Lệnh cho object đang chọn" disabled={locked || !current} className={tool} items={current ? [
-          { heading: current.name },
-          { label: "Rename", hint: "F2", onSelect: onRename },
-          { label: "Duplicate", hint: "Ctrl+D", onSelect: () => onDuplicate(selected) },
-          { label: "Delete", hint: "Del", onSelect: () => onDelete(selected) },
-          { label: "Đưa ra ngoài cùng", disabled: !current.parent, onSelect: () => onReparent(selected) },
-          "-",
-          { heading: "Tạo object con" },
-          ...makeItems((shape) => { setClosed(closed.filter((c) => c !== selected)); onCreate(shape, selected); }),
-        ] : []}><EllipsisVertical size={16} /></Menu>
+        <Menu label="Lệnh cho object đang chọn" disabled={locked || !current} className={tool} items={current ? commands(current) : []}><EllipsisVertical size={16} /></Menu>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-6" onClick={(e) => { if (e.target === e.currentTarget) onSelect(0); }} {...dropProps(0)}>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-6" onClick={(e) => { if (e.target === e.currentTarget) onSelect(0); }} onContextMenu={(e) => setMenu(menuAt(e, "Tạo object", makeItems((shape) => onCreate(shape), locked)))} {...dropProps(0)}>
         <p className={`flex items-center gap-1.5 px-2 py-1 font-semibold max-lg:py-2.5 ${over === 0 ? "bg-u-pick" : "bg-u-head"}`}>▾ <UnityGlyph /> <span className="truncate">{sceneName}</span></p>
         <ul>
           {objects.map((o) => {
@@ -86,6 +91,7 @@ export function Hierarchy({ sceneName, objects, selected, onSelect, locked, onCr
                 draggable={!locked}
                 onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", o.name); setDragging(o.id); }}
                 onDragEnd={() => { setDragging(0); setOver(null); }}
+                onContextMenu={(e) => { onSelect(o.id); setMenu(menuAt(e, `Lệnh cho ${o.name}`, commands(o))); }}
                 {...dropProps(o.id)}
               >
                 {parents.has(o.id)
@@ -99,6 +105,7 @@ export function Hierarchy({ sceneName, objects, selected, onSelect, locked, onCr
           })}
         </ul>
       </div>
+      <ContextMenu at={menu} onClose={() => setMenu(null)} />
     </div>
   );
 }

@@ -3,8 +3,9 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { challenges, type Challenge } from "@/content/challenges";
+import { accountsEnabled, useAccount } from "@/lib/account";
 import { CsharpRuntime, type RuntimeStatus } from "@/lib/csharp";
-import { deleteGame, loadGame, newGame, refreshGames, saveGame, type ScriptFile } from "@/lib/games";
+import { deleteGame, loadGame, newGame, refreshGames, saveGame, useGames, watchOtherTabs, type ScriptFile } from "@/lib/games";
 import { isDoc, toDoc, type SceneDoc } from "@/lib/scene-doc";
 import { useHydrated } from "@/lib/use-hydrated";
 import { Button } from "../ui";
@@ -54,16 +55,20 @@ export function Workshop() {
   useEffect(() => {
     boot();
     refreshGames();
-    return () => runtime.current?.dispose();
+    const unwatch = watchOtherTabs();
+    return () => { unwatch(); runtime.current?.dispose(); };
   }, [boot]);
 
-  if (!hydrated) return <h1 className="p-6 text-xl font-bold">Đang mở xưởng...</h1>;
   const game = params.get("g");
+  // Game đang mở vừa được thay bằng bản từ máy khác hoặc tab khác: nạp lại
+  const outside = useGames((s) => (game && s.outside[game]) || 0);
+
+  if (!hydrated) return <h1 className="p-6 text-xl font-bold">Đang mở xưởng...</h1>;
   const challenge = challenges.find((c) => c.id === params.get("c")) ?? challenges[0];
   const openGame = (id: string) => router.push(`/workshop?g=${id}`, { scroll: false });
   return (
     <Loader
-      key={game ?? challenge.id}
+      key={game ? `${game}.${outside}` : challenge.id}
       open={() => {
         if (!game) return openChallenge(challenge);
         const saved = loadGame(game);
@@ -85,9 +90,9 @@ export function Workshop() {
             if (kept) openGame(made.id);
             return kept;
           }}
-          onDeleteGame={() => {
-            deleteGame(work.id);
-            router.replace("/workshop", { scroll: false });
+          onDeleteGame={(id) => {
+            deleteGame(id);
+            if (id === work.id) router.replace("/workshop", { scroll: false });
           }}
           onNext={() => {
             const next = challenges[challenges.indexOf(challenge) + 1];
@@ -102,12 +107,14 @@ export function Workshop() {
 
 function Loader({ open, render, onMissing }: { open: () => Work | null; render: (work: Work) => React.ReactNode; onMissing: () => void }) {
   const [work] = useState(open);
+  const looking = useAccount((s) => accountsEnabled && (!s.ready || (s.user !== null && s.games === "saving")));
   if (work) return render(work);
+  if (looking) return <h1 className="p-6 text-xl font-bold">Đang tải game từ tài khoản...</h1>;
   return (
     <div className="grid h-full place-items-center p-6 text-center">
       <div>
         <h1 className="text-xl font-bold">Không tìm thấy game này</h1>
-        <p className="mt-1 mb-4 text-muted">Game được lưu trong trình duyệt đã tạo ra nó. Có thể nó đã bị xóa, hoặc bạn đang dùng máy khác.</p>
+        <p className="mt-1 mb-4 text-muted">Có thể nó đã bị xóa, hoặc được tạo ở máy khác. Đăng nhập cùng tài khoản để thấy game từ máy khác.</p>
         <Button onClick={onMissing}>Về Xưởng</Button>
       </div>
     </div>
