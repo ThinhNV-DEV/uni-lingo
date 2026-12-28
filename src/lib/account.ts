@@ -129,9 +129,11 @@ export function startAccount(): () => void {
 /** Trả false khi còn phần chưa lưu lên mạng và chưa được phép bỏ. */
 export async function signOut(discardUnsaved: boolean): Promise<boolean> {
   if (!(await syncNow()) && !discardUnsaved && (hasUnsaved() || useSync.getState().owner === null)) return false;
-  await (await supabase()).auth.signOut({ scope: "local" });
+  const { auth } = await supabase();
+  // Xóa trước khi chờ mạng: đóng tab giữa chừng cũng không để lại tiến độ cho người dùng sau
   useAccount.setState({ user: null });
-  clearLocal(); // Người dùng sau trên máy này bắt đầu từ trống
+  clearLocal();
+  await auth.signOut({ scope: "local" });
   return true;
 }
 
