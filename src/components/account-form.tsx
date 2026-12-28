@@ -102,6 +102,11 @@ export function AccountForm() {
         </div>
       ) : methods === null && mode !== "newPassword" ? (
         <p role="status" className="text-muted">Đang mở...</p>
+      ) : social && !social.google && !social.github && !social.email ? (
+        <div>
+          <p className="mb-4 font-semibold">Đăng nhập đang tạm đóng. Bạn vẫn học bình thường, tiến độ lưu trên máy này.</p>
+          <ButtonLink href="/learn">Về bản đồ</ButtonLink>
+        </div>
       ) : (
         <>
           {social && (social.google || social.github) && (
