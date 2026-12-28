@@ -19,11 +19,13 @@ export type Challenge = {
   goal: Goal;
 };
 
+const CAMERA: SceneObject = { name: "Main Camera", shape: "camera", tag: "MainCamera", position: [0, 5.5, -10], rotation: [23, 0, 0] };
+const LIGHT: SceneObject = { name: "Directional Light", shape: "light", position: [0, 3, 0], rotation: [50, 37, 0] };
 const GROUND: SceneObject = {
   name: "Ground", shape: "cube", tag: "Ground", position: [0, -0.5, 0], scale: [16, 1, 8], color: "#8fd3b6", collider: "solid",
 };
 // Hai hàng rào ở đầu sàn để nhân vật không rơi ra ngoài
-const FLOOR: SceneObject[] = [GROUND, ...[-7.9, 7.9].map((x, i): SceneObject => ({
+const FLOOR: SceneObject[] = [CAMERA, LIGHT, GROUND, ...[-7.9, 7.9].map((x, i): SceneObject => ({
   name: `Fence${i}`, shape: "cube", position: [x, 0.5, 0], scale: [0.2, 1, 8], color: "#c98d5a", collider: "solid",
 }))];
 const player = (position: [number, number, number]): SceneObject => ({
@@ -342,9 +344,9 @@ public class Chaser : MonoBehaviour
 export type GoalStatus = "playing" | "won" | "lost";
 
 export function judge(goal: Goal, snapshot: Snapshot): GoalStatus {
-  if (goal.kind === "collect") return snapshot.objects.some((o) => o.tag === goal.tag) ? "playing" : "won";
+  if (goal.kind === "collect") return snapshot.objects.some((o) => o.visible && o.tag === goal.tag) ? "playing" : "won";
   if (goal.kind === "log") return snapshot.logs.some((l) => l.text.trim() === goal.text) ? "won" : "playing";
-  const find = (name: string) => snapshot.objects.find((o) => o.name === name)?.position;
+  const find = (name: string) => snapshot.objects.find((o) => o.visible && o.name === name)?.position;
   const a = find("Player");
   const b = find(goal.target);
   // Chỉ so trên mặt đất, vì đích và nhân vật cao khác nhau

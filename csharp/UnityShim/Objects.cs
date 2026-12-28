@@ -82,6 +82,7 @@ namespace UnityEngine
     public sealed class GameObject : Object
     {
         internal readonly List<Component> components = new List<Component>();
+        internal int id;
         internal string shape = "empty";
         public string tag { get; set; } = "Untagged";
         public bool activeSelf { get; private set; } = true;
@@ -127,6 +128,19 @@ namespace UnityEngine
         public Material material { get; } = new Material();
     }
     public sealed class MeshRenderer : Renderer { }
+
+    public sealed class Camera : Behaviour
+    {
+        public static Camera main => GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
+        public float fieldOfView { get; set; } = 60f;
+        public Color backgroundColor { get; set; } = new Color(0.81f, 0.9f, 1f);
+    }
+
+    public sealed class Light : Behaviour
+    {
+        public Color color { get; set; } = new Color(1f, 0.957f, 0.87f);
+        public float intensity { get; set; } = 1f;
+    }
 
     public class Collider : Component
     {
@@ -192,9 +206,10 @@ namespace UnityEngine
     }
 
     [AttributeUsage(AttributeTargets.Field)] public sealed class SerializeField : Attribute { }
-    [AttributeUsage(AttributeTargets.Field)] public sealed class HeaderAttribute : Attribute { public HeaderAttribute(string h) { } }
+    [AttributeUsage(AttributeTargets.Field)] public sealed class HeaderAttribute : Attribute { public readonly string header; public HeaderAttribute(string header) { this.header = header; } }
+    [AttributeUsage(AttributeTargets.Field)] public sealed class HideInInspector : Attribute { }
     [AttributeUsage(AttributeTargets.Field)] public sealed class TooltipAttribute : Attribute { public TooltipAttribute(string t) { } }
-    [AttributeUsage(AttributeTargets.Field)] public sealed class RangeAttribute : Attribute { public RangeAttribute(float min, float max) { } }
+    [AttributeUsage(AttributeTargets.Field)] public sealed class RangeAttribute : Attribute { public readonly float min, max; public RangeAttribute(float min, float max) { this.min = min; this.max = max; } }
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
     public sealed class RequireComponent : Attribute { public RequireComponent(Type t) { } }
 }

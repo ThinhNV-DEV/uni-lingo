@@ -7,15 +7,24 @@ import { lintGutter, setDiagnostics } from "@codemirror/lint";
 import { EditorState } from "@codemirror/state";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
-import { useEffect, useRef } from "react";
+import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import { explainDiagnostic, type Diagnostic } from "@/lib/csharp";
 
-type Props = { initialCode: string; diagnostics: Diagnostic[]; onChange: (code: string) => void };
+export type CodeHandle = { goTo: (offset: number) => void };
+type Props = { ref: Ref<CodeHandle>; initialCode: string; diagnostics: Diagnostic[]; onChange: (code: string) => void };
 
 /** Đổi `key` để nạp code khác. */
-export function CodeEditor({ initialCode, diagnostics, onChange }: Props) {
+export function CodeEditor({ ref, initialCode, diagnostics, onChange }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
+  useImperativeHandle(ref, () => ({
+    goTo: (offset) => {
+      const editor = view.current!;
+      const at = Math.min(offset, editor.state.doc.length);
+      editor.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
+      editor.focus();
+    },
+  }), []);
   const initial = useRef({ initialCode, onChange });
 
   useEffect(() => {
@@ -29,7 +38,7 @@ export function CodeEditor({ initialCode, diagnostics, onChange }: Props) {
           // Tab thụt dòng; nhấn Escape rồi Tab để rời khung soạn code
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.contentAttributes.of({ "aria-label": "Khung soạn code C#" }),
-          EditorView.theme({ "&": { height: "100%", fontSize: "15px" }, ".cm-scroller": { fontFamily: "var(--font-code), monospace", lineHeight: "1.7" } }),
+          EditorView.theme({ "&": { height: "100%", fontSize: "14px" }, ".cm-scroller": { fontFamily: "var(--font-code), monospace", lineHeight: "1.7" } }),
           EditorView.updateListener.of((u) => { if (u.docChanged) initial.current.onChange(u.state.doc.toString()); }),
         ],
       }),

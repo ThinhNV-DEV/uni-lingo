@@ -21,16 +21,19 @@ namespace UnityEngine.Simulation
         static HashSet<(Collider a, Collider b)> contacts = new HashSet<(Collider, Collider)>();
         static HashSet<(Collider a, Collider b)> nextContacts = new HashSet<(Collider, Collider)>();
         static float accumulator;
+        static int lastId;
 
         public static IReadOnlyList<GameObject> Objects => objects;
         public static string ShapeOf(GameObject g) => g.shape;
+        public static int IdOf(GameObject g) => g.id;
+        public static IReadOnlyList<Component> ComponentsOf(GameObject g) => g.components;
         public static bool IsAlive(Object o) => o;
 
         public static void Reset()
         {
             objects.Clear(); doomed.Clear(); methods.Clear(); contacts.Clear(); nextContacts.Clear();
             keys.Clear(); previousKeys.Clear(); logs.Clear();
-            accumulator = 0f;
+            accumulator = 0f; lastId = 0;
             Time.time = 0f; Time.frameCount = 0; Time.frameDelta = 0f; Time.inFixed = false; Time.timeScale = 1f;
             Physics.gravity = new Vector3(0, -9.81f, 0);
         }
@@ -39,13 +42,15 @@ namespace UnityEngine.Simulation
         {
             var g = new GameObject(name) { tag = tag ?? "Untagged" };
             g.shape = shape;
-            if (shape != "empty") g.AddComponent(new MeshRenderer());
+            if (shape == "camera") g.AddComponent(new Camera());
+            else if (shape == "light") g.AddComponent(new Light());
+            else if (shape != "empty") g.AddComponent(new MeshRenderer());
             return g;
         }
 
         public static void Attach(GameObject g, Component c) => g.AddComponent(c);
 
-        internal static void Add(GameObject g) => objects.Add(g);
+        internal static void Add(GameObject g) { g.id = ++lastId; objects.Add(g); }
         internal static GameObject Find(Predicate<GameObject> match) =>
             objects.Find(g => !g.destroyed && g.activeSelf && match(g));
 

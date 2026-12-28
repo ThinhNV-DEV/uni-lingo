@@ -9,7 +9,7 @@ export type Diagnostic = {
 };
 export type SceneObject = {
   name: string;
-  shape: "cube" | "sphere" | "empty";
+  shape: "cube" | "sphere" | "empty" | "camera" | "light";
   tag?: string;
   position?: [number, number, number];
   rotation?: [number, number, number];
@@ -20,18 +20,44 @@ export type SceneObject = {
   /** Object được gắn script của người học. */
   script?: boolean;
 };
+type Vec3 = [number, number, number];
+type Quat = [number, number, number, number];
 export type SnapshotObject = {
+  /** Số thứ tự tạo ra, bắt đầu từ 1: object thứ n trong cảnh gốc luôn có id n. */
+  id: number;
+  /** Đang bật (activeSelf). */
+  active: boolean;
+  /** Đang bật và có Renderer đang bật. */
+  visible: boolean;
   name: string;
   tag: string;
   shape: string;
-  position: [number, number, number];
-  rotation: [number, number, number, number];
-  scale: [number, number, number];
-  color: [number, number, number, number];
+  position: Vec3;
+  rotation: Quat;
+  scale: Vec3;
+  color: Quat;
 };
+export type FieldValue = number | boolean | string | number[];
+export type Field = {
+  name: string;
+  kind: "float" | "int" | "bool" | "string" | "vector3" | "vector2" | "color" | "enum" | "object";
+  value: FieldValue;
+  /** Tên giá trị của enum, hoặc id các object gán được. */
+  options?: (string | number)[];
+  /** Kiểu cần gán, chỉ có ở kind "object". */
+  type?: string;
+  header?: string;
+  range?: [number, number];
+};
+export type ComponentInfo = { type: string; script: boolean; enabled?: boolean; fields: Field[] };
+/** Một ô đã sửa trong Inspector hoặc bằng công cụ của Scene. */
+export type Edit = { id: number; component: string; field: string; value: FieldValue };
 export type Snapshot = {
   time: number;
   objects: SnapshotObject[];
+  camera?: { position: Vec3; rotation: Quat; fov: number; background: Quat };
+  light?: { position: Vec3; rotation: Quat; color: Quat; intensity: number };
+  inspected?: { id: number; components: ComponentInfo[] };
   logs: { level: "log" | "warning" | "error"; text: string }[];
   error?: { type: string; message: string };
 };
@@ -110,11 +136,19 @@ export class CsharpRuntime {
     });
   }
 
-  compile(code: string) {
-    return this.call<{ ok: boolean; diagnostics: Diagnostic[] }>("Compile", [code], 30_000);
+  async compile(code: string) {
+    const result = await this.call<{ ok: boolean; diagnostics: Diagnostic[] }>("Compile", [code], 30_000);
+    // CS0649 "chưa từng được gán": Unity cũng ẩn vì biến có thể được gán trong Inspector
+    return { ...result, diagnostics: result.diagnostics.filter((d) => d.id !== "CS0649") };
   }
-  load(objects: SceneObject[]) {
-    return this.call<Snapshot>("Load", [JSON.stringify({ objects })], 10_000);
+  load(objects: SceneObject[], edits: Edit[] = [], inspect = 0) {
+    return this.call<Snapshot>("Load", [JSON.stringify({ objects, edits, inspect })], 10_000);
+  }
+  inspect(id: number) {
+    return this.call<Snapshot>("Inspect", [id], 5_000);
+  }
+  edit(edit: Edit) {
+    return this.call<Snapshot>("Edit", [JSON.stringify(edit)], 5_000);
   }
   step(dt: number, keys: Iterable<string>) {
     return this.call<Snapshot>("Step", [dt, [...keys].join(",")], 5_000);
@@ -145,6 +179,9 @@ const COMPILE_HINTS: Record<string, string> = {
   CS1501: "Số lượng tham số truyền vào hàm không đúng.",
   CS1503: "Tham số truyền vào sai kiểu dữ liệu.",
   CS0428: "Bạn quên cặp ngoặc () khi gọi hàm.",
+  CS0414: "Biến này được gán nhưng chưa dùng tới ở đâu.",
+  CS0219: "Biến này được gán nhưng chưa dùng tới ở đâu.",
+  CS0168: "Biến này được khai báo nhưng chưa dùng.",
   CS0201: "Dòng này chưa phải một câu lệnh hoàn chỉnh.",
 };
 

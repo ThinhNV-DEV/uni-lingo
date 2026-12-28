@@ -123,3 +123,57 @@ describe("lỗi lúc chạy", () => {
     expect(run(3).get("Cube").position[1]).toBeCloseTo(3);
   });
 });
+
+describe("Inspector", () => {
+  const script = `using UnityEngine;
+public enum Mode { Slow, Fast }
+public class Probe : MonoBehaviour
+{
+    [Header("Di chuyển")] [Range(0, 10)] public float speed = 2.5f;
+    [SerializeField] int lives = 3;
+    int secret = 1;
+    [HideInInspector] public int hidden;
+    public static int shared;
+    public Mode mode = Mode.Fast;
+    public Transform target;
+    void Update() { Debug.Log(speed + "/" + lives + "/" + mode + "/" + (target ? target.name : "-") + "/" + secret); }
+}`;
+  const scene = [{ name: "Main Camera", shape: "camera", position: [0, 6, -12] }, { name: "Box", shape: "cube", rigidbody: true, collider: "solid", script: true }, { name: "Goal", shape: "empty" }];
+  type Info = { type: string; fields: { name: string; value: unknown; options?: unknown[]; header?: string; range?: number[] }[] };
+  const load = (edits: object[] = []) => JSON.parse(runner.Load(JSON.stringify({ objects: scene, edits, inspect: 2 })));
+  const probe = (s: { inspected: { components: Info[] } }) => s.inspected.components.find((c) => c.type === "Probe")!;
+
+  it("liệt kê component và đúng những biến Unity sẽ hiện", () => {
+    expect(JSON.parse(runner.Compile(script)).ok).toBe(true);
+    const s = load();
+    expect(s.inspected.components.map((c: Info) => c.type)).toEqual(["Transform", "MeshRenderer", "BoxCollider", "Rigidbody", "Probe"]);
+    expect(probe(s).fields).toMatchObject([
+      { name: "speed", value: 2.5, header: "Di chuyển", range: [0, 10] }, { name: "lives", value: 3 },
+      { name: "mode", value: "Fast", options: ["Slow", "Fast"] }, { name: "target", value: 0, options: [1, 2, 3] },
+    ]);
+    expect(probe(s).fields).toHaveLength(4);
+    expect(s.camera).toMatchObject({ position: [0, 6, -12], fov: 60 });
+  });
+  it("giá trị sửa trong Inspector thắng giá trị trong code, sửa lúc chạy có tác dụng ngay", () => {
+    const at = (field: string, value: unknown, component = "Probe") => ({ id: 2, component, field, value });
+    load([at("speed", 7), at("lives", 9), at("mode", "Slow"), at("target", 3), at("khongCo", 1), at("lives", "sai kiểu"), at("useGravity", false, "Rigidbody")]);
+    const s = JSON.parse(runner.Step(0.02, ""));
+    expect(s.logs[0].text).toBe("7/9/Slow/Goal/1");
+    expect(s.objects[1].position[1]).toBe(0);
+    runner.Edit(JSON.stringify(at("speed", 1)));
+    runner.Edit(JSON.stringify(at("localPosition", [1, 2, 3], "Transform")));
+    const after = JSON.parse(runner.Step(0.02, ""));
+    expect(after.logs[0].text).toMatch(/^1\//);
+    expect(after.objects[1].position).toEqual([1, 2, 3]);
+    expect(probe(load()).fields[0].value).toBe(2.5);
+  });
+  it("tắt object thì không còn thấy trong Game nhưng vẫn ở Hierarchy", () => {
+    const s = load([{ id: 2, component: "GameObject", field: "active", value: false }, { id: 1, component: "Camera", field: "enabled", value: false }]);
+    expect(s.objects[1]).toMatchObject({ active: false, visible: false });
+    expect(s.camera).toBeUndefined();
+  });
+  it("mọi script mẫu trong xưởng biên dịch được, chỉ nhắc biến score chưa dùng", async () => {
+    const { challenges } = await import("@/content/challenges");
+    for (const c of challenges) expect(JSON.parse(runner.Compile(c.code)).diagnostics.map((d: { id: string }) => d.id), c.id).toEqual(c.id === "score" ? ["CS0414"] : []);
+  });
+});

@@ -56,6 +56,15 @@
   --color-fire-soft: var(--fire-soft);
   --color-code: var(--code);
   --color-sun: var(--sun);
+  /* Màu giao diện Unity Editor, dùng trong Xưởng code */
+  --color-u-bar: #191919;
+  --color-u-tab: #282828;
+  --color-u-panel: #383838;
+  --color-u-head: #3e3e3e;
+  --color-u-field: #2a2a2a;
+  --color-u-pick: #2c5d87;
+  --color-u-text: #dcdcdc;
+  --color-u-dim: #b4b4b4;
   --font-sans: var(--font-body), system-ui, sans-serif;
   --font-display: var(--font-title), var(--font-body), system-ui, sans-serif;
   --font-mono: var(--font-code), ui-monospace, monospace;

@@ -6,6 +6,8 @@ export type Runner = {
   Compile(code: string): string;
   Load(scene: string): string;
   Step(dt: number, keys: string): string;
+  Inspect(id: number): string;
+  Edit(edit: string): string;
 };
 
 export async function loadRunner(): Promise<Runner> {

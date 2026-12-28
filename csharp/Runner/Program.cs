@@ -88,7 +88,7 @@ public static partial class Runner
         using var doc = JsonDocument.Parse(sceneJson);
         var scripts = compiled is null ? new List<Type>() : compiled.GetTypes()
             .Where(t => !t.IsAbstract && typeof(MonoBehaviour).IsAssignableFrom(t)).ToList();
-        if (compiled is not null && scripts.Count == 0) return Snapshot("NoMonoBehaviour", "");
+        inspected = 0;
 
         try
         {
@@ -113,6 +113,28 @@ public static partial class Runner
             }
         }
         catch (TargetInvocationException e) { return Snapshot(e.InnerException.GetType().Name, e.InnerException.Message); }
+        if (doc.RootElement.TryGetProperty("edits", out var edits))
+            foreach (var edit in edits.EnumerateArray()) Inspector.Apply(edit);
+        if (doc.RootElement.TryGetProperty("inspect", out var id)) inspected = id.GetInt32();
+        return compiled is not null && scripts.Count == 0 ? Snapshot("NoMonoBehaviour", "") : Snapshot(null, null);
+    }
+
+    static int inspected;
+
+    /// <summary>Chọn object để snapshot kèm chi tiết các component của nó.</summary>
+    [JSExport]
+    public static string Inspect(int id)
+    {
+        inspected = id;
+        return Snapshot(null, null);
+    }
+
+    /// <summary>Sửa một ô trong Inspector: { id, component, field, value }.</summary>
+    [JSExport]
+    public static string Edit(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        Inspector.Apply(doc.RootElement);
         return Snapshot(null, null);
     }
 
@@ -135,11 +157,12 @@ public static partial class Runner
         w.WriteStartArray("objects");
         foreach (var g in World.Objects)
         {
-            if (!g.activeSelf || World.ShapeOf(g) == "empty") continue;
             var renderer = g.GetComponent<Renderer>();
-            if (renderer is null || !renderer.enabled) continue;
-            var t = g.transform; var c = renderer.material.color; var q = t.rotation;
+            var t = g.transform; var c = renderer?.material.color ?? Color.white; var q = t.rotation;
             w.WriteStartObject();
+            w.WriteNumber("id", World.IdOf(g));
+            w.WriteBoolean("active", g.activeSelf);
+            w.WriteBoolean("visible", g.activeSelf && renderer is { enabled: true });
             w.WriteString("name", g.name);
             w.WriteString("tag", g.tag);
             w.WriteString("shape", World.ShapeOf(g));
@@ -150,6 +173,28 @@ public static partial class Runner
             w.WriteEndObject();
         }
         w.WriteEndArray();
+        foreach (var g in World.Objects)
+            if (g.activeSelf && g.GetComponent<Camera>() is { enabled: true } camera)
+            {
+                w.WriteStartObject("camera");
+                Pose(w, g.transform);
+                w.WriteNumber("fov", Mathf.Clamp(camera.fieldOfView, 1f, 179f));
+                Inspector.Write(w, "background", camera.backgroundColor);
+                w.WriteEndObject();
+                break;
+            }
+        foreach (var g in World.Objects)
+            if (g.activeSelf && g.GetComponent<Light>() is { enabled: true } light)
+            {
+                w.WriteStartObject("light");
+                Pose(w, g.transform);
+                Inspector.Write(w, "color", light.color);
+                w.WriteNumber("intensity", light.intensity);
+                w.WriteEndObject();
+                break;
+            }
+        foreach (var g in World.Objects)
+            if (World.IdOf(g) == inspected) Inspector.WriteObject(w, g);
         w.WriteStartArray("logs");
         foreach (var (level, text) in World.logs)
         {
@@ -177,8 +222,14 @@ public static partial class Runner
         return Encoding.UTF8.GetString(stream.GetBuffer(), 0, (int)stream.Length);
     }
 
+    static void Pose(Utf8JsonWriter w, Transform t)
+    {
+        Numbers(w, "position", t.position.x, t.position.y, t.position.z);
+        Numbers(w, "rotation", t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w);
+    }
+
     // JSON không có NaN/Infinity
-    static void Numbers(Utf8JsonWriter w, string name, params float[] values)
+    internal static void Numbers(Utf8JsonWriter w, string name, params float[] values)
     {
         w.WriteStartArray(name);
         foreach (var v in values) w.WriteNumberValue(float.IsFinite(v) ? v : 0f);

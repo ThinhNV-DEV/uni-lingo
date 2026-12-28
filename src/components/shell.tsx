@@ -102,19 +102,19 @@ export function Shell({ children }: { children: ReactNode }) {
   const map = path.startsWith("/learn");
   const active = (href: string) => path.startsWith(href);
   return (
-    <div className="lg:pl-64">
-      <nav aria-label="Chính" className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r-2 border-line bg-card p-5 lg:flex">
-        <Link href="/" className="mb-8"><Logo /></Link>
+    <div className={wide ? "flex h-dvh flex-col lg:pl-20" : "lg:pl-64"}>
+      <nav aria-label="Chính" className={`fixed inset-y-0 left-0 hidden flex-col border-r-2 border-line bg-card lg:flex ${wide ? "w-20 px-2.5 py-5" : "w-64 p-5"}`}>
+        <Link href="/" className={wide ? "mx-auto mb-6 w-9 overflow-hidden" : "mb-8"} aria-label="UniLingo"><Logo /></Link>
         <ul className="space-y-2">
           {nav.map(({ href, label, icon }) => (
             <li key={href}>
-              <Link href={href} aria-current={active(href) ? "page" : undefined} className={`flex items-center gap-4 rounded-2xl px-4 pt-3.5 pb-3 font-display text-lg leading-none font-bold ${active(href) ? "bg-sun text-[#2b2140]" : "text-muted hover:text-ink"}`}>
+              <Link href={href} aria-current={active(href) ? "page" : undefined} className={`flex items-center rounded-2xl font-display leading-none font-bold ${wide ? "flex-col gap-1.5 py-2.5 text-[13px]" : "gap-4 px-4 pt-3.5 pb-3 text-lg"} ${active(href) ? "bg-sun text-[#2b2140]" : "text-muted hover:text-ink"}`}>
                 <Icon name={icon} size={26} /> {label}
               </Link>
             </li>
           ))}
         </ul>
-        <div className="mt-auto"><Toggles /></div>
+        <div className={`mt-auto ${wide ? "mx-auto [&>div]:flex-col [&>div]:gap-0" : ""}`}><Toggles /></div>
       </nav>
 
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b-2 border-line bg-card px-4 py-2 xl:hidden">
@@ -122,8 +122,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="lg:hidden"><Toggles /></div>
       </header>
 
-      <div className="flex">
-        <main className={`min-w-0 flex-1 ${map ? "" : `mx-auto px-4 pt-7 pb-28 lg:px-10 lg:pb-12 ${wide ? "max-w-[1500px]" : "max-w-3xl"}`}`}>{children}</main>
+      <div className={wide ? "flex min-h-0 flex-1 pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0" : "flex"}>
+        <main className={`min-w-0 flex-1 ${map || wide ? "" : "mx-auto max-w-3xl px-4 pt-7 pb-28 lg:px-10 lg:pb-12"}`}>{children}</main>
         {!wide && <StatsPanel />}
       </div>
 
