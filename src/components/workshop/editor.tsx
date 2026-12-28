@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, FilePlus2, Lightbulb, Pause, Play, Redo2, RotateCcw, StepForward, Undo2 } from "lucide-react";
+import { Boxes, Lightbulb, Redo2, RotateCcw, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { challenges, judge, type Challenge } from "@/content/challenges";
@@ -23,6 +23,7 @@ import { Panel, Splitter } from "./panel";
 import { Project } from "./project";
 import { SceneView, type SceneHandle } from "./scene-view";
 import { previewOf } from "./stage";
+import { UnityIcon } from "./unity-icon";
 
 const MAX_LOG_LINES = 200;
 const MAX_UNDO = 60;
@@ -509,11 +510,11 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
   const gameKeys = keysIn(files.map((f) => f.code).join("\n"));
   const touchKeys = challenge ? challenge.keys.map((id) => ({ id, label: id.replace("Key", "") })) : gameKeys;
   const mobileTabs: [Tab, string][] = [["code", "Script"], ["scene", "Scene"], ["game", "Game"], ["hierarchy", "Hierarchy"], ["inspector", "Inspector"], ["console", "Console"], ["project", "Project"]];
-  const tabLook = (on: boolean) => `shrink-0 border-t-2 px-3 ${on ? "border-[#3a79bb] bg-u-panel" : "border-transparent text-u-dim hover:text-white"}`;
+  const tabLook = (on: boolean) => `flex shrink-0 items-center gap-1.5 border-t-2 px-2.5 ${on ? "border-[#3a79bb] bg-u-panel" : "border-transparent text-u-dim hover:text-white"}`;
   const viewTabs = (["scene", "game"] as const).map((v) => (
-    <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={tabLook(view === v)}>{v === "scene" ? "Scene" : "Game"}</button>
+    <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={tabLook(view === v)}><UnityIcon name={v === "scene" ? "sceneView" : "gameView"} size={14} />{v === "scene" ? "Scene" : "Game"}</button>
   ));
-  const fileTabs = files.length > 1 && files.map((f) => <button key={f.id} type="button" aria-pressed={f.id === fileId} onClick={() => setFileId(f.id)} className={tabLook(f.id === fileId)}>{fileName(f)}</button>);
+  const fileTabs = files.length > 1 && files.map((f) => <button key={f.id} type="button" aria-pressed={f.id === fileId} onClick={() => setFileId(f.id)} className={tabLook(f.id === fileId)}><UnityIcon name="script" size={14} />{fileName(f)}</button>);
   const tool = "grid h-7 w-9 place-items-center max-lg:h-10 max-lg:w-12 disabled:opacity-40";
   const topButton = "flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 font-bold text-brand-ink hover:bg-brand-soft";
   const startGame = () => { if (!onNewGame()) say([NOT_SAVED]); };
@@ -555,9 +556,9 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
           </p>
         </div>
         <div role="group" aria-label="Điều khiển Play" className="flex overflow-hidden rounded-md bg-u-panel [&>button+button]:border-l [&>button+button]:border-u-bar">
-          <button type="button" aria-pressed={inPlay} aria-label={inPlay ? "Dừng" : "Play"} title={inPlay ? "Dừng" : "Play"} disabled={!ready || phase === "compiling"} onClick={inPlay ? stop : start} className={`${tool} ${inPlay ? "bg-[#3a79bb] text-white" : "hover:bg-white/10"}`}><Play size={17} fill="currentColor" /></button>
-          <button type="button" aria-pressed={paused} aria-label="Pause" title="Pause" disabled={phase !== "playing"} onClick={() => { setPaused(!paused); setSnapshot(live.current.latest); }} className={`${tool} ${paused ? "bg-[#3a79bb] text-white" : "hover:bg-white/10"}`}><Pause size={17} fill="currentColor" /></button>
-          <button type="button" aria-label="Step, chạy một khung hình" title="Step: chạy một khung hình" disabled={phase !== "playing"} onClick={() => { setPaused(true); live.current.step = true; }} className={`${tool} hover:bg-white/10`}><StepForward size={17} fill="currentColor" /></button>
+          <button type="button" aria-pressed={inPlay} aria-label={inPlay ? "Dừng" : "Play"} title={inPlay ? "Dừng" : "Play"} disabled={!ready || phase === "compiling"} onClick={inPlay ? stop : start} className={`${tool} ${inPlay ? "bg-[#3a79bb] text-white" : "hover:bg-white/10"}`}><UnityIcon name="play" size={18} className={inPlay ? "brightness-150" : ""} /></button>
+          <button type="button" aria-pressed={paused} aria-label="Pause" title="Pause" disabled={phase !== "playing"} onClick={() => { setPaused(!paused); setSnapshot(live.current.latest); }} className={`${tool} ${paused ? "bg-[#3a79bb] text-white" : "hover:bg-white/10"}`}><UnityIcon name="pause" size={18} className={paused ? "brightness-150" : ""} /></button>
+          <button type="button" aria-label="Step, chạy một khung hình" title="Step: chạy một khung hình" disabled={phase !== "playing"} onClick={() => { setPaused(true); live.current.step = true; }} className={`${tool} hover:bg-white/10`}><UnityIcon name="step" size={18} /></button>
         </div>
         <span className="truncate text-right text-u-dim sm:hidden">{status.state === "loading" ? `C# ${Math.round(status.progress * 100)}%` : ""}</span>
       </div>
@@ -579,7 +580,7 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
       <div className="flex min-h-0 flex-1 gap-1 max-lg:flex-col lg:p-1 lg:pt-0">
         <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${tab === "inspector" ? "max-lg:hidden" : ""}`}>
           <div className={`flex min-h-0 max-lg:flex-1 lg:h-(--top) ${tab === "project" || tab === "console" ? "max-lg:hidden" : ""}`} style={{ "--top": `${split.top}%` } as React.CSSProperties}>
-            <Panel title="Hierarchy" hidden={tab !== "hierarchy"} className="max-lg:flex-1 lg:mr-1 lg:w-40 lg:shrink-0 xl:w-48">
+            <Panel title="Hierarchy" icon="hierarchy" hidden={tab !== "hierarchy"} className="max-lg:flex-1 lg:mr-1 lg:w-40 lg:shrink-0 xl:w-48">
               <Hierarchy
                 sceneName={name} objects={snapshot.objects} selected={selected} onSelect={select} locked={locked}
                 onCreate={make} onDuplicate={copy} onRename={rename}
@@ -588,7 +589,7 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
               />
             </Panel>
             <div className={`flex min-w-0 flex-1 ${tab === "hierarchy" ? "max-lg:hidden" : ""}`} style={{ "--code": `${split.code}%` } as React.CSSProperties}>
-              <Panel title={file ? fileName(file) : "Script"} tabs={fileTabs || undefined} hidden={tab !== "code"} className="max-lg:flex-1 lg:w-(--code) lg:shrink-0">
+              <Panel title={file ? fileName(file) : "Script"} icon="script" tabs={fileTabs || undefined} hidden={tab !== "code"} className="max-lg:flex-1 lg:w-(--code) lg:shrink-0">
                 {files.length > 1 && <div className="flex h-10 overflow-x-auto bg-u-tab text-[14px] lg:hidden">{fileTabs}</div>}
                 {file ? (
                   <div className={files.length > 1 ? "h-full max-lg:h-[calc(100%-2.5rem)]" : "h-full"}>
@@ -608,7 +609,7 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
                   <div className="grid h-full place-items-center p-6 text-center text-[15px] text-u-dim">
                     <div>
                       <p className="mb-3">Chọn một object, bấm Add Component để thêm vật lý, hoặc viết script để điều khiển nó.</p>
-                      <Button onClick={() => askScript(object?.shape === "camera" || object?.name === "Ground" ? undefined : object?.id)} disabled={locked}><FilePlus2 size={18} className="mr-1.5 inline" />Tạo script</Button>
+                      <Button onClick={() => askScript(object?.shape === "camera" || object?.name === "Ground" ? undefined : object?.id)} disabled={locked}><UnityIcon name="script" size={20} />Tạo script</Button>
                     </div>
                   </div>
                 )}
@@ -653,7 +654,7 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
           </div>
           <Splitter axis="y" label="Đổi chiều cao Project và Console" value={split.top} onChange={(top) => setSplit({ ...split, top })} />
           <div className={`flex min-h-0 flex-1 gap-1 ${tab === "project" || tab === "console" ? "" : "max-lg:hidden"}`}>
-            <Panel title="Project" hidden={tab !== "project"} className="flex-1 lg:max-w-[42%]">
+            <Panel title="Project" icon="project" hidden={tab !== "project"} className="flex-1 lg:max-w-[42%]">
               <Project
                 challenges={challenges} solved={solved} games={games} current={work.id}
                 onOpenChallenge={onOpenChallenge} onOpenGame={onOpenGame} onNewGame={startGame}
@@ -667,12 +668,12 @@ export function Editor({ work, runtime, status, onRetry, onSave, onOpenChallenge
                 target={object?.name}
               />
             </Panel>
-            <Panel title="Console" hidden={tab !== "console"} className="flex-1">
+            <Panel title="Console" icon="console" hidden={tab !== "console"} className="flex-1">
               <Console entries={entries} onClear={() => setLines([])} onOpen={(at) => openFile(at.file, at.from)} />
             </Panel>
           </div>
         </div>
-        <Panel title="Inspector" hidden={tab !== "inspector"} className="max-lg:flex-1 lg:w-60 lg:shrink-0 xl:w-76">
+        <Panel title="Inspector" icon="inspector" hidden={tab !== "inspector"} className="max-lg:flex-1 lg:w-60 lg:shrink-0 xl:w-76">
           {/* key: đổi object thì bỏ các ô đang gõ dở */}
           <Inspector
             key={selected}

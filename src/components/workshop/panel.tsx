@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import { UnityIcon, type UnityIconName } from "./unity-icon";
 
 /** Một cửa sổ của Editor. Trên điện thoại thanh tab chung ở trên thay cho tiêu đề. */
-export function Panel({ title, tabs, children, hidden, className = "" }: { title: string; tabs?: ReactNode; children: ReactNode; hidden: boolean; className?: string }) {
+export function Panel({ title, icon, tabs, children, hidden, className = "" }: { title: string; icon?: UnityIconName; tabs?: ReactNode; children: ReactNode; hidden: boolean; className?: string }) {
   return (
     <section aria-label={title} className={`flex min-h-0 min-w-0 flex-col bg-u-panel ${hidden ? "max-lg:hidden" : ""} ${className}`}>
-      <header className="flex h-7 shrink-0 bg-u-tab text-[13px] max-lg:hidden">{tabs ?? <h2 className="border-t-2 border-[#3a79bb] bg-u-panel px-3 font-sans leading-[26px] font-normal">{title}</h2>}</header>
+      <header className="flex h-7 shrink-0 bg-u-tab text-[13px] max-lg:hidden">{tabs ?? <h2 className="border-t-2 border-[#3a79bb] flex items-center gap-1.5 bg-u-panel px-2.5 font-sans font-normal">{icon && <UnityIcon name={icon} size={14} />}{title}</h2>}</header>
       <div className="min-h-0 flex-1">{children}</div>
     </section>
   );

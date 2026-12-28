@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
+import { UnityIcon, type UnityIconName } from "./unity-icon";
 
-export type MenuItem = { label: ReactNode; hint?: string; disabled?: boolean; onSelect: () => void } | "-" | { heading: string };
+export type MenuItem = { label: ReactNode; icon?: UnityIconName; hint?: string; disabled?: boolean; onSelect: () => void } | "-" | { heading: string };
 
 const look = "fixed inset-auto m-0 max-h-[70dvh] min-w-44 max-w-[calc(100vw-8px)] overflow-y-auto rounded-md border border-[#111] bg-[#3c3c3c] py-1 text-[13px] text-u-text shadow-xl outline-none max-lg:text-[15px]";
 
@@ -25,10 +26,10 @@ function onArrows(e: React.KeyboardEvent<HTMLElement>) {
 function Items({ items, onPick }: { items: MenuItem[]; onPick: () => void }) {
   return items.map((item, i) =>
     item === "-" ? <hr key={i} className="my-1 border-[#555]" />
-    : "heading" in item ? <p key={i} className="truncate px-3 pt-1.5 pb-0.5 text-xs text-u-dim">{item.heading}</p>
+    : "heading" in item ? <p key={i} className="truncate px-3 pt-1.5 text-left pb-0.5 text-xs text-u-dim">{item.heading}</p>
     : (
       <button key={i} type="button" role="menuitem" disabled={item.disabled} onClick={() => { onPick(); item.onSelect(); }} className="flex w-full items-center gap-4 px-3 py-1 text-left outline-none hover:bg-u-pick focus:bg-u-pick disabled:pointer-events-none disabled:opacity-40 max-lg:min-h-11">
-        <span className="flex-1">{item.label}</span>{item.hint && <span className="text-xs text-u-dim max-lg:hidden">{item.hint}</span>}
+        <span className="flex flex-1 items-center gap-2">{item.icon && <UnityIcon name={item.icon} />}{item.label}</span>{item.hint && <span className="text-xs text-u-dim max-lg:hidden">{item.hint}</span>}
       </button>
     ));
 }

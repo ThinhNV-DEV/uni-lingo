@@ -1,16 +1,16 @@
 "use client";
 
-import { CircleAlert, MessageCircle, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { UnityIcon } from "./unity-icon";
 
 export type Level = "log" | "warning" | "error";
 export type Entry = { level: Level; text: string; detail?: string; at?: { line: number; from: number; file: number } };
 
 const looks = {
-  log: { Icon: MessageCircle, color: "text-[#e6e6e6]", name: "Thông báo" },
-  warning: { Icon: TriangleAlert, color: "text-[#ffc84a]", name: "Cảnh báo" },
-  error: { Icon: CircleAlert, color: "text-[#ff7b72]", name: "Lỗi" },
-};
+  log: { off: "logOff", name: "Thông báo" },
+  warning: { off: "warningOff", name: "Cảnh báo" },
+  error: { off: "errorOff", name: "Lỗi" },
+} as const;
 const levels: Level[] = ["log", "warning", "error"];
 
 export function Console({ entries, onClear, onOpen }: { entries: Entry[]; onClear: () => void; onOpen: (at: NonNullable<Entry["at"]>) => void }) {
@@ -37,12 +37,12 @@ export function Console({ entries, onClear, onOpen }: { entries: Entry[]; onClea
         <button type="button" aria-pressed={collapse} className={`${button} ${collapse ? "bg-white/20" : ""}`} onClick={() => setCollapse(!collapse)}>Collapse</button>
         <div className="ml-auto flex h-full">
           {levels.map((level) => {
-            const { Icon, color, name } = looks[level];
+            const { off: grey, name } = looks[level];
             const count = entries.filter((e) => e.level === level).length;
             const on = !off.includes(level);
             return (
               <button key={level} type="button" aria-pressed={on} aria-label={`${name}: ${count}`} title={name} onClick={() => setOff(on ? [...off, level] : off.filter((l) => l !== level))} className={`flex h-full items-center gap-1 border-l border-u-bar px-2 ${on ? "bg-white/15" : "opacity-50"}`}>
-                <Icon size={14} className={count ? color : "text-u-dim"} /> {count}
+                <UnityIcon name={count ? level : grey} /> {count}
               </button>
             );
           })}
@@ -50,10 +50,9 @@ export function Console({ entries, onClear, onOpen }: { entries: Entry[]; onClea
       </div>
       <ul ref={list} role="log" aria-label="Console" className="min-h-0 flex-1 overflow-y-auto">
         {rows.map((e, i) => {
-          const { Icon, color } = looks[e.level];
           const body = (
             <>
-              <Icon size={18} className={`mt-0.5 shrink-0 ${color}`} aria-label={looks[e.level].name} />
+              <UnityIcon name={e.level} size={24} label={looks[e.level].name} />
               <span className="min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap">{e.text}{e.detail && <span className="block font-mono text-[12px] text-u-dim">{e.detail}</span>}</span>
               {e.count > 1 && <span className="h-fit rounded-full bg-[#5a5a5a] px-2 text-xs">{e.count}</span>}
             </>

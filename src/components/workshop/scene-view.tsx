@@ -1,49 +1,29 @@
 "use client";
 
-import { Hand, Move3d, Rotate3d, Scale3d } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import type { ComponentInfo, Edit, Snapshot } from "@/lib/csharp";
 import { createRenderer, Stage } from "./stage";
+import { drawUnityIcon, UnityIcon, type UnityIconName } from "./unity-icon";
 
 export type SceneHandle = { show: (snapshot: Snapshot) => void };
 type Tool = "hand" | "translate" | "rotate" | "scale";
-const tools: { id: Tool; key: string; label: string; Icon: typeof Hand }[] = [
-  { id: "hand", key: "q", label: "Xem", Icon: Hand },
-  { id: "translate", key: "w", label: "Dời", Icon: Move3d },
-  { id: "rotate", key: "e", label: "Xoay", Icon: Rotate3d },
-  { id: "scale", key: "r", label: "Đổi cỡ", Icon: Scale3d },
+const tools: { id: Tool; key: string; label: string; icon: UnityIconName }[] = [
+  { id: "hand", key: "q", label: "Xem", icon: "hand" },
+  { id: "translate", key: "w", label: "Dời", icon: "move" },
+  { id: "rotate", key: "e", label: "Xoay", icon: "rotate" },
+  { id: "scale", key: "r", label: "Đổi cỡ", icon: "scale" },
 ];
 
-/** Biểu tượng camera và đèn nổi trong cảnh, giống gizmo của Unity. */
-function gizmoIcon(shape: string): THREE.Sprite {
+/** Biểu tượng camera và đèn nổi trong cảnh. `onReady`: ảnh vừa tải xong, cần vẽ lại cảnh. */
+function gizmoIcon(shape: "camera" | "light", onReady: () => void): THREE.Sprite {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
-  const c = canvas.getContext("2d")!;
-  c.strokeStyle = "#2b2b2b";
-  c.lineWidth = 3;
-  if (shape === "camera") {
-    c.fillStyle = "#f4f4f4";
-    for (const path of ["M6 22h34v26H6Z", "M42 32l15-9v24l-15-9Z", "M10 14a7 7 0 1 0 14 0a7 7 0 1 0-14 0Z", "M26 13a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z"]) {
-      const p = new Path2D(path);
-      c.fill(p);
-      c.stroke(p);
-    }
-  } else {
-    c.fillStyle = "#ffe27a";
-    c.translate(32, 32);
-    for (let i = 0; i < 8; i++) {
-      c.rotate(Math.PI / 4);
-      c.fillRect(-2.5, 17, 5, 11);
-    }
-    c.beginPath();
-    c.arc(0, 0, 13, 0, 7);
-    c.fill();
-    c.stroke();
-  }
-  return new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), sizeAttenuation: false, depthTest: false }));
+  const map = new THREE.CanvasTexture(canvas);
+  drawUnityIcon(canvas, `${shape}Gizmo`).then(() => { map.needsUpdate = true; onReady(); }, () => {});
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map, sizeAttenuation: false, depthTest: false }));
 }
 
 /** Viền xanh của collider trên object đang chọn, tính theo hệ trục của chính object. */
@@ -116,7 +96,7 @@ export function SceneView({ ref, selected, onSelect, onEdit }: Props) {
     }
     const stage = new Stage((node, o) => {
       if (o.shape !== "camera" && o.shape !== "light") return;
-      const icon = gizmoIcon(o.shape);
+      const icon = gizmoIcon(o.shape, () => view.current?.draw());
       icon.scale.setScalar(0.09);
       node.add(icon);
     });
@@ -253,8 +233,8 @@ export function SceneView({ ref, selected, onSelect, onEdit }: Props) {
       <div ref={host} tabIndex={0} role="application" aria-label="Cửa sổ Scene. Kéo để xoay góc nhìn, cuộn để lại gần, bấm để chọn object." className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-[#3a79bb] focus-visible:ring-inset" />
       {!supported && <p className="absolute inset-0 grid place-items-center p-6 text-center text-white">Trình duyệt này không hỗ trợ WebGL nên không vẽ được cảnh.</p>}
       <div role="group" aria-label="Công cụ Scene" className="absolute top-2 left-2 flex flex-col overflow-hidden rounded-md border border-u-bar bg-u-panel">
-        {tools.map(({ id, key, label, Icon }) => (
-          <button key={id} type="button" aria-pressed={tool === id} aria-label={`${label} (${key.toUpperCase()})`} title={`${label} (${key.toUpperCase()})`} onClick={() => setTool(id)} className={`grid size-8 place-items-center max-lg:size-11 ${tool === id ? "bg-u-pick text-white" : "text-u-text hover:bg-white/10"}`}><Icon size={18} /></button>
+        {tools.map(({ id, key, label, icon }) => (
+          <button key={id} type="button" aria-pressed={tool === id} aria-label={`${label} (${key.toUpperCase()})`} title={`${label} (${key.toUpperCase()})`} onClick={() => setTool(id)} className={`grid size-8 place-items-center max-lg:size-11 ${tool === id ? "bg-u-pick text-white" : "text-u-text hover:bg-white/10"}`}><UnityIcon name={icon} size={18} className={tool === id ? "brightness-150" : ""} /></button>
         ))}
       </div>
     </div>

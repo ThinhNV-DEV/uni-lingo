@@ -55,6 +55,7 @@ Thử thách code nằm trong `src/content/challenges.ts`.
 - Three.js vẽ lại cảnh từ snapshot mỗi frame.
 - `csharp/Runner/Inspector.cs`: đọc và ghi các ô Inspector trên object thật, theo đúng luật của Unity (trường public hoặc có `[SerializeField]`).
 - `src/components/workshop`: giao diện Editor gồm Hierarchy, Project, Inspector, Scene, Game và Console.
+- `src/components/workshop/unity-icon.tsx`, `public/unity-icons.png`: icon của Unity Editor, thuộc bản quyền Unity Technologies, lấy từ [halak/unity-editor-icons](https://github.com/halak/unity-editor-icons). Muốn thay bộ icon khác thì chỉ sửa hai file này.
 - `src/lib/scene-doc.ts`, `src/lib/games.ts`: cảnh đang soạn và các game tự làm, lưu trong localStorage và theo tài khoản nếu có đăng nhập.
 
 Sau khi sửa `csharp/`, cài .NET SDK 10 rồi chạy `npm run build:csharp`.

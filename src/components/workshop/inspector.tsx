@@ -1,11 +1,11 @@
 "use client";
 
-import { Trash2, Undo2 } from "lucide-react";
+import { Undo2 } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import type { ComponentInfo, Edit, Field, FieldValue, SnapshotObject } from "@/lib/csharp";
 import { COMPONENTS } from "@/lib/scene-doc";
-import { CubeGlyph } from "./hierarchy";
 import { Menu, type MenuItem } from "./menu";
+import { componentIcon, UnityIcon } from "./unity-icon";
 
 const LABELS: Record<string, string> = { localPosition: "Position", localEulerAngles: "Rotation", localScale: "Scale", backgroundColor: "Background" };
 const TITLES: Record<string, string> = { fieldOfView: "Field of View" };
@@ -150,14 +150,14 @@ export function Inspector({ object, components, objects, edits, revertible, play
   const parentOf = (o?: SnapshotObject) => objects.find((x) => x.id === o?.parent);
   const isBelow = (o: SnapshotObject) => { for (let p: SnapshotObject | undefined = o; p; p = parentOf(p)) if (p.id === id) return true; return false; };
   const has = new Set([...(components?.map((c) => c.type) ?? []), ...missing]);
-  const addItem = (name: string): MenuItem => ({ label: scripts.includes(name) ? name : spaced(name), disabled: has.has(name), onSelect: () => onAdd(name) });
-  const removeButton = (name: string) => <button type="button" aria-label={`Gỡ ${name}`} title="Gỡ component" disabled={playing} onClick={() => onRemove(name)} className="ml-auto grid size-5 place-items-center text-u-dim hover:text-white disabled:opacity-0 max-lg:size-10"><Trash2 size={13} /></button>;
+  const addItem = (name: string): MenuItem => ({ label: scripts.includes(name) ? name : spaced(name), icon: scripts.includes(name) ? "script" : componentIcon(name), disabled: has.has(name), onSelect: () => onAdd(name) });
+  const removeButton = (name: string) => <button type="button" aria-label={`Gỡ ${name}`} title="Gỡ component" disabled={playing} onClick={() => onRemove(name)} className="ml-auto grid size-5 place-items-center opacity-70 hover:opacity-100 disabled:opacity-0 max-lg:size-10"><UnityIcon name="trash" /></button>;
 
   return (
     <div className="h-full overflow-y-auto pb-6 text-[13px] max-lg:text-[15px]">
       {playing && <p className="bg-[#4d4427] px-3 py-1.5 text-[#ffe08a]">Đang Play: sửa ở đây sẽ mất khi dừng.</p>}
       <div className="flex items-center gap-2 px-3 py-2">
-        <CubeGlyph size={20} />
+        <UnityIcon name="GameObject" size={24} />
         <input type="checkbox" aria-label="Bật object" checked={object.active} onChange={(e) => onEdit({ id, component: "GameObject", field: "active", value: e.target.checked })} className="size-4 accent-[#3a79bb] max-lg:size-6" />
         <TextInput id={NAME_INPUT} label="Tên object" value={object.name} onChange={(name) => { if (name.trim()) onEdit({ id, component: "GameObject", field: "name", value: name }); }} />
       </div>
@@ -174,13 +174,14 @@ export function Inspector({ object, components, objects, edits, revertible, play
       {components?.map((c, n) => (
         <section key={`${c.type}${n}`} aria-label={c.type} className="border-t border-u-bar">
           <h3 className="flex items-center gap-2 bg-u-head px-3 py-1 font-sans font-semibold max-lg:py-2">
-            <span aria-hidden>▾</span>
+            <UnityIcon name="foldout" size={12} />
+            <UnityIcon name={c.script ? "script" : componentIcon(c.type)} />
             {c.enabled !== undefined && <input type="checkbox" aria-label={`Bật ${c.type}`} checked={c.enabled} onChange={(e) => onEdit({ id, component: c.type, field: "enabled", value: e.target.checked })} className="size-3.5 accent-[#3a79bb] max-lg:size-6" />}
             {c.script ? `${c.type} (Script)` : spaced(c.type)}
             {c.type !== "Transform" && removeButton(c.type)}
           </h3>
           <div className="space-y-1 px-3 py-2">
-            {c.script && <p className="flex items-center gap-2 text-u-dim"><span className="w-[34%] shrink-0">Script</span><span className="truncate">{c.type}.cs</span></p>}
+            {c.script && <p className="flex items-center gap-2 text-u-dim"><span className="w-[34%] shrink-0">Script</span><UnityIcon name="script" /><span className="truncate">{c.type}.cs</span></p>}
             {c.fields.map((given) => {
               const f = given.name === "localEulerAngles" && typedAngles?.length === 3 ? { ...given, value: typedAngles } : given;
               const label = nicify(f.name);
@@ -190,7 +191,7 @@ export function Inspector({ object, components, objects, edits, revertible, play
               const name = <span className={edited ? "font-bold text-white" : ""}>{label}</span>;
               return (
                 <div key={f.name}>
-                  {(f.header || f.name === "material.dynamicFriction") && <h4 className="pt-2 pb-1 font-bold">{f.header ?? "Physics Material"}</h4>}
+                  {(f.header || f.name === "material.dynamicFriction") && <h4 className="flex items-center gap-1.5 pt-2 pb-1 font-bold">{!f.header && <UnityIcon name="PhysicMaterial" />}{f.header ?? "Physics Material"}</h4>}
                   <div className={`-ml-3 flex items-center gap-2 border-l-[3px] pl-[9px] ${edited ? "border-[#4aa3ff]" : "border-transparent"} ${wide ? "max-xl:flex-wrap" : ""}`}>
                     {f.kind === "float" || f.kind === "int"
                       ? <Scrub whole={f.kind === "int"} value={f.value as number} onChange={(v) => set(f.range ? Math.min(f.range[1], Math.max(f.range[0], v)) : v)} className="w-[34%] shrink-0 truncate">{name}</Scrub>
@@ -206,7 +207,7 @@ export function Inspector({ object, components, objects, edits, revertible, play
       ))}
       {components && missing.map((name) => (
         <section key={name} aria-label={name} className="border-t border-u-bar">
-          <h3 className="flex items-center gap-2 bg-u-head px-3 py-1 font-sans font-semibold">▾ {name === "*" ? "Script" : `${name} (Script)`}{name !== "*" && removeButton(name)}</h3>
+          <h3 className="flex items-center gap-2 bg-u-head px-3 py-1 font-sans font-semibold"><UnityIcon name="foldout" size={12} /><UnityIcon name="script" /> {name === "*" ? "Script" : `${name} (Script)`}{name !== "*" && removeButton(name)}</h3>
           <p className="px-3 py-2 text-[#ffd479]">Không nạp được script. Hãy sửa hết lỗi biên dịch trong Console, và kiểm tra class có kế thừa MonoBehaviour.</p>
         </section>
       ))}
@@ -217,7 +218,7 @@ export function Inspector({ object, components, objects, edits, revertible, play
             className="h-7 w-48 rounded-sm border border-u-bar bg-[#585858] hover:bg-[#676767] max-lg:h-11"
             items={[
               ...(scripts.length || onNewScript ? [{ heading: "Scripts" }, ...scripts.map(addItem)] : []),
-              ...(onNewScript ? [{ label: "New Script...", onSelect: onNewScript }] : []),
+              ...(onNewScript ? [{ label: "New Script...", icon: "script" as const, onSelect: onNewScript }] : []),
               { heading: "Physics" }, ...COMPONENTS.slice(0, 5).map(addItem),
               { heading: "Rendering" }, ...COMPONENTS.slice(5).map(addItem),
             ]}
