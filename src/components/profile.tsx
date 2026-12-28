@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { challenges } from "@/content/challenges";
 import { units } from "@/content/course";
+import { refreshGames, useGames } from "@/lib/games";
 import { useProgress } from "@/lib/progress";
 import { AccountCard } from "./account-card";
 import { Cubi, UNIT_HATS } from "./art/cubi";
@@ -13,6 +14,8 @@ import { Button, ButtonLink, Card, PageTitle } from "./ui";
 export function Profile() {
   const p = useProgress();
   const { streak, xp } = useStats();
+  const own = useGames((s) => s.games);
+  useEffect(refreshGames, []);
   const [confirming, setConfirming] = useState(false);
   const unitsDone = units.filter((u) => u.lessons.every((l) => p.lessons[l.id] !== undefined)).length;
   const badges: { icon: IconName; name: string; how: string; got: boolean }[] = [
@@ -49,15 +52,18 @@ export function Profile() {
       </ul>
 
       <h2 className="mb-3 text-xl font-bold">Góc game của tôi</h2>
-      {games.length ? (
+      {own.length + games.length ? (
         <ul className="mb-8 space-y-2">
+          {own.map((g) => (
+            <li key={g.id} className="flex items-center justify-between gap-3 rounded-2xl border-2 border-line bg-card p-4 font-bold"><span className="min-w-0 wrap-anywhere">{g.name}</span><ButtonLink href={`/workshop?g=${g.id}`}>Mở</ButtonLink></li>
+          ))}
           {games.map((g) => (
             <li key={g.id} className="flex items-center justify-between gap-3 rounded-2xl border-2 border-line bg-card p-4 font-bold">{g.title}<ButtonLink href={`/workshop?c=${g.id}`} tone="plain">Chơi lại</ButtonLink></li>
           ))}
         </ul>
       ) : (
         <Card className="mb-8">
-          <p className="mb-4 text-muted">Vượt một thử thách trong Xưởng code để có game đầu tiên ở đây.</p>
+          <p className="mb-4 text-muted">Vượt một thử thách, hoặc tự làm một scene trong Xưởng code để có game đầu tiên ở đây.</p>
           <ButtonLink href="/workshop">Mở Xưởng code</ButtonLink>
         </Card>
       )}

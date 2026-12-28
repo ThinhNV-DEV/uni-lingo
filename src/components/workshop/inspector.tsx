@@ -1,14 +1,17 @@
 "use client";
 
-import { Undo2 } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { Trash2, Undo2 } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { ComponentInfo, Edit, Field, FieldValue, SnapshotObject } from "@/lib/csharp";
+import { COMPONENTS } from "@/lib/scene-doc";
 import { CubeGlyph } from "./hierarchy";
+import { Menu, type MenuItem } from "./menu";
 
 const LABELS: Record<string, string> = { localPosition: "Position", localEulerAngles: "Rotation", localScale: "Scale", backgroundColor: "Background" };
 const TITLES: Record<string, string> = { fieldOfView: "Field of View" };
 /** jumpForce thành Jump Force, đúng cách Unity đặt nhãn. */
-const nicify = (name: string) => LABELS[name] ?? TITLES[name] ?? name.replace(/^(m_|_)/, "").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const nicify = (path: string) => { const name = path.split(".").at(-1)!; return LABELS[name] ?? TITLES[name] ?? spaced(name); };
+const spaced = (name: string) => name.replace(/^(m_|_)/, "").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
 const show = (n: number) => String(Math.round(n * 1000) / 1000);
 
 const input = "h-5.5 w-full min-w-0 rounded-sm border border-u-bar bg-u-field px-1.5 text-u-text outline-none focus:border-[#3a79bb] disabled:opacity-60 max-lg:h-10";
@@ -34,9 +37,9 @@ function NumberInput({ value, onChange, label, whole }: { value: number; onChang
   );
 }
 
-function TextInput({ value, onChange, label }: { value: string; onChange: (text: string) => void; label: string }) {
+function TextInput({ value, onChange, label, id, list }: { value: string; onChange: (text: string) => void; label: string; id?: string; list?: string }) {
   const [draft, setDraft] = useState<string | null>(null);
-  return <input aria-label={label} value={draft ?? value} maxLength={200} onBlur={() => setDraft(null)} onChange={(e) => { setDraft(e.target.value); onChange(e.target.value); }} className={input} />;
+  return <input id={id} list={list} aria-label={label} value={draft ?? value} maxLength={200} onBlur={() => setDraft(null)} onChange={(e) => { setDraft(e.target.value); onChange(e.target.value); }} className={input} />;
 }
 
 /** Nhãn của ô số: kéo ngang để tăng giảm. */
@@ -88,6 +91,22 @@ function Control({ field, label, objects, onChange }: { field: Field; label: str
     }
     case "enum":
       return <select aria-label={label} value={value as string} onChange={(e) => onChange(e.target.value)} className={input}>{field.options!.map((o) => <option key={o}>{o}</option>)}</select>;
+    case "constraints": {
+      const flags = value as number;
+      return (
+        <span className="space-y-1">
+          {([["Position", 1], ["Rotation", 4]] as const).map(([what, shift]) => (
+            <span key={what} className="flex items-center gap-2">
+              <span className="w-18 text-u-dim">{what}</span>
+              {["X", "Y", "Z"].map((axis, i) => {
+                const bit = 1 << (shift + i);
+                return <label key={axis} className="flex items-center gap-1"><input type="checkbox" aria-label={`Freeze ${what} ${axis}`} checked={(flags & bit) !== 0} onChange={(e) => onChange(e.target.checked ? flags | bit : flags & ~bit)} className="size-3.5 accent-[#3a79bb] max-lg:size-6" />{axis}</label>;
+              })}
+            </span>
+          ))}
+        </span>
+      );
+    }
     case "object":
       return (
         <select aria-label={label} value={value as number} onChange={(e) => onChange(Number(e.target.value))} className={input}>
@@ -98,22 +117,41 @@ function Control({ field, label, objects, onChange }: { field: Field; label: str
   }
 }
 
+const TAGS = ["Untagged", "Player", "Enemy", "Coin", "Ground", "Finish", "MainCamera"];
+export const NAME_INPUT = "inspector-name";
+
 type Props = {
   object?: SnapshotObject;
   components?: ComponentInfo[];
   objects: SnapshotObject[];
   edits: Edit[];
+  /** Hiện nút trả từng ô về giá trị gốc, chỉ có ý nghĩa khi cảnh có sẵn bản gốc. */
+  revertible: boolean;
   playing: boolean;
-  /** Object này phải có script nhưng code đang lỗi nên không gắn được. */
-  scriptMissing: boolean;
+  /** Script phải có trên object này nhưng code chưa có class đó, hoặc đang lỗi. */
+  missing: string[];
+  scripts: string[];
   onEdit: (edit: Edit) => void;
   onRevert: (edit: Pick<Edit, "id" | "component" | "field">) => void;
+  onReparent: (id: number, parent?: number) => void;
+  onAdd: (component: string) => void;
+  /** Không có khi đang làm thử thách: thử thách chỉ dùng một file. */
+  onNewScript?: () => void;
+  onRemove: (component: string) => void;
 };
 
-export function Inspector({ object, components, objects, edits, playing, scriptMissing, onEdit, onRevert }: Props) {
+export function Inspector({ object, components, objects, edits, revertible, playing, missing, scripts, onEdit, onRevert, onReparent, onAdd, onNewScript, onRemove }: Props) {
+  const tags = useId();
   if (!object) return <p className="p-4 text-[13px] text-u-dim max-lg:text-[15px]">Chọn một object trong Hierarchy hoặc Scene để xem chi tiết.</p>;
   const { id } = object;
-  const changed = (component: string, field: string) => edits.some((e) => e.id === id && e.component === component && e.field === field);
+  const changed = (component: string, field: string) => revertible && edits.some((e) => e.id === id && e.component === component && e.field === field);
+  // Quaternion làm 100 độ thành 80, 180, 180: khi chưa Play thì hiện đúng số người dùng đã gõ
+  const typedAngles = playing ? undefined : (edits.find((e) => e.id === id && e.field === "localEulerAngles")?.value as number[] | undefined);
+  const parentOf = (o?: SnapshotObject) => objects.find((x) => x.id === o?.parent);
+  const isBelow = (o: SnapshotObject) => { for (let p: SnapshotObject | undefined = o; p; p = parentOf(p)) if (p.id === id) return true; return false; };
+  const has = new Set([...(components?.map((c) => c.type) ?? []), ...missing]);
+  const addItem = (name: string): MenuItem => ({ label: scripts.includes(name) ? name : spaced(name), disabled: has.has(name), onSelect: () => onAdd(name) });
+  const removeButton = (name: string) => <button type="button" aria-label={`Gỡ ${name}`} title="Gỡ component" disabled={playing} onClick={() => onRemove(name)} className="ml-auto grid size-5 place-items-center text-u-dim hover:text-white disabled:opacity-0 max-lg:size-10"><Trash2 size={13} /></button>;
 
   return (
     <div className="h-full overflow-y-auto pb-6 text-[13px] max-lg:text-[15px]">
@@ -121,27 +159,38 @@ export function Inspector({ object, components, objects, edits, playing, scriptM
       <div className="flex items-center gap-2 px-3 py-2">
         <CubeGlyph size={20} />
         <input type="checkbox" aria-label="Bật object" checked={object.active} onChange={(e) => onEdit({ id, component: "GameObject", field: "active", value: e.target.checked })} className="size-4 accent-[#3a79bb] max-lg:size-6" />
-        <p className="min-w-0 flex-1 truncate rounded-sm border border-u-bar bg-u-field px-1.5 py-0.5">{object.name}</p>
+        <TextInput id={NAME_INPUT} label="Tên object" value={object.name} onChange={(name) => { if (name.trim()) onEdit({ id, component: "GameObject", field: "name", value: name }); }} />
       </div>
-      <p className="px-3 pb-2 text-u-dim">Tag <span className="text-u-text">{object.tag}</span></p>
+      <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 px-3 pb-2">
+        <span>Tag</span>
+        <span className="flex"><TextInput list={tags} label="Tag" value={object.tag} onChange={(tag) => { if (tag.trim()) onEdit({ id, component: "GameObject", field: "tag", value: tag.trim() }); }} /></span>
+        <datalist id={tags}>{[...new Set([...TAGS, ...objects.map((o) => o.tag)])].map((t) => <option key={t} value={t} />)}</datalist>
+        <label htmlFor={`${tags}p`}>Parent</label>
+        <select id={`${tags}p`} disabled={playing} value={object.parent ?? 0} onChange={(e) => onReparent(id, Number(e.target.value) || undefined)} className={input}>
+          <option value={0}>Không có</option>
+          {objects.filter((o) => !isBelow(o)).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+        </select>
+      </div>
       {components?.map((c, n) => (
         <section key={`${c.type}${n}`} aria-label={c.type} className="border-t border-u-bar">
           <h3 className="flex items-center gap-2 bg-u-head px-3 py-1 font-sans font-semibold max-lg:py-2">
             <span aria-hidden>▾</span>
             {c.enabled !== undefined && <input type="checkbox" aria-label={`Bật ${c.type}`} checked={c.enabled} onChange={(e) => onEdit({ id, component: c.type, field: "enabled", value: e.target.checked })} className="size-3.5 accent-[#3a79bb] max-lg:size-6" />}
-            {c.script ? `${c.type} (Script)` : c.type.replace(/([a-z])([A-Z])/g, "$1 $2")}
+            {c.script ? `${c.type} (Script)` : spaced(c.type)}
+            {c.type !== "Transform" && removeButton(c.type)}
           </h3>
           <div className="space-y-1 px-3 py-2">
             {c.script && <p className="flex items-center gap-2 text-u-dim"><span className="w-[34%] shrink-0">Script</span><span className="truncate">{c.type}.cs</span></p>}
-            {c.fields.map((f) => {
+            {c.fields.map((given) => {
+              const f = given.name === "localEulerAngles" && typedAngles?.length === 3 ? { ...given, value: typedAngles } : given;
               const label = nicify(f.name);
               const edited = !playing && changed(c.type, f.name);
-              const set = (value: FieldValue) => onEdit({ id, component: c.type, field: f.name, value });
+              const set = (value: FieldValue) => onEdit({ id, component: c.type, field: f.name, value, ...(f.kind === "object" && { ref: true }) });
               const wide = f.kind === "vector3";
               const name = <span className={edited ? "font-bold text-white" : ""}>{label}</span>;
               return (
                 <div key={f.name}>
-                  {f.header && <h4 className="pt-2 pb-1 font-bold">{f.header}</h4>}
+                  {(f.header || f.name === "material.dynamicFriction") && <h4 className="pt-2 pb-1 font-bold">{f.header ?? "Physics Material"}</h4>}
                   <div className={`-ml-3 flex items-center gap-2 border-l-[3px] pl-[9px] ${edited ? "border-[#4aa3ff]" : "border-transparent"} ${wide ? "max-xl:flex-wrap" : ""}`}>
                     {f.kind === "float" || f.kind === "int"
                       ? <Scrub whole={f.kind === "int"} value={f.value as number} onChange={(v) => set(f.range ? Math.min(f.range[1], Math.max(f.range[0], v)) : v)} className="w-[34%] shrink-0 truncate">{name}</Scrub>
@@ -155,11 +204,27 @@ export function Inspector({ object, components, objects, edits, playing, scriptM
           </div>
         </section>
       ))}
-      {scriptMissing && (
-        <section className="border-t border-u-bar">
-          <h3 className="bg-u-head px-3 py-1 font-sans font-semibold">▾ Script</h3>
-          <p className="px-3 py-2 text-[#ffd479]">Không nạp được script. Hãy sửa hết lỗi biên dịch trong Console.</p>
+      {components && missing.map((name) => (
+        <section key={name} aria-label={name} className="border-t border-u-bar">
+          <h3 className="flex items-center gap-2 bg-u-head px-3 py-1 font-sans font-semibold">▾ {name === "*" ? "Script" : `${name} (Script)`}{name !== "*" && removeButton(name)}</h3>
+          <p className="px-3 py-2 text-[#ffd479]">Không nạp được script. Hãy sửa hết lỗi biên dịch trong Console, và kiểm tra class có kế thừa MonoBehaviour.</p>
         </section>
+      ))}
+      {components && !playing && (
+        <div className="border-t border-u-bar pt-3 text-center">
+          <Menu
+            label="Add Component"
+            className="h-7 w-48 rounded-sm border border-u-bar bg-[#585858] hover:bg-[#676767] max-lg:h-11"
+            items={[
+              ...(scripts.length || onNewScript ? [{ heading: "Scripts" }, ...scripts.map(addItem)] : []),
+              ...(onNewScript ? [{ label: "New Script...", onSelect: onNewScript }] : []),
+              { heading: "Physics" }, ...COMPONENTS.slice(0, 5).map(addItem),
+              { heading: "Rendering" }, ...COMPONENTS.slice(5).map(addItem),
+            ]}
+          >
+            Add Component
+          </Menu>
+        </div>
       )}
     </div>
   );

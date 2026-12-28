@@ -101,11 +101,133 @@ describe("vật lý", () => {
     expect(x).toBeLessThan(2.55);
     expect(y).toBeCloseTo(0.5, 1);
   });
-  it("vật nhanh không xuyên tường mỏng", () => {
-    start("void Start() { var rb = GetComponent<Rigidbody>(); rb.useGravity = false; rb.AddForce(Vector3.right * 200, ForceMode.Impulse); }", [
+  it("vật nhanh không xuyên tường mỏng khi bật Continuous", () => {
+    start("void Start() { var rb = GetComponent<Rigidbody>(); rb.collisionDetectionMode = CollisionDetectionMode.Continuous; rb.useGravity = false; rb.AddForce(Vector3.right * 200, ForceMode.Impulse); }", [
       player, { name: "Wall", shape: "cube", position: [5, 3, 0], scale: [0.1, 5, 5], collider: "solid" },
     ]);
-    expect(run(30).get("Cube").position[0]).toBeLessThan(4.5);
+    expect(run(30).get("Cube").position[0]).toBeLessThan(4.6);
+  });
+  it("bóng nảy theo độ nảy của hai bề mặt", () => {
+    const ball = { name: "Ball", shape: "sphere", position: [0, 5, 0], collider: "solid", rigidbody: true, script: true };
+    const peak = (setup: string) => {
+      start(`bool hit; float top; void Start() { var m = GetComponent<Collider>().material; ${setup} } void Update() { float y = transform.position.y; if (GetComponent<Rigidbody>().linearVelocity.y > 0.2f) hit = true; if (hit && y > top) top = y; if (Time.frameCount == 110) Debug.Log(top); }`, [ground, ball]);
+      return Number(run(110).logs[0]);
+    };
+    expect(peak("")).toBeLessThan(0.6);
+    // Nảy trung bình 0.4: cao bằng 0.16 lần; Maximum 0.8: 0.64 lần quãng rơi 4.5 mét
+    expect(peak("m.bounciness = 0.8f;")).toBeCloseTo(0.5 + 4.5 * 0.16, 0);
+    const high = peak("m.bounciness = 0.8f; m.bounceCombine = PhysicsMaterialCombine.Maximum;");
+    expect(high).toBeGreaterThan(2.9);
+    expect(high).toBeLessThan(3.7);
+  });
+  it("ma sát lấy theo cả hai bề mặt", () => {
+    const slide = (setup: string) => {
+      start(`void Start() { var m = GetComponent<Collider>().material; ${setup} GetComponent<Rigidbody>().linearVelocity = Vector3.right * 3; }`, [ground, { ...player, position: [0, 0.5, 0] }]);
+      return run(100).get("Cube").position[0];
+    };
+    expect(slide("")).toBeLessThan(1.2);
+    expect(slide("m.dynamicFriction = 0; m.frictionCombine = PhysicsMaterialCombine.Minimum;")).toBeCloseTo(6, 0);
+  });
+  it("bóng lăn xuống dốc, hộp ma sát lớn thì đứng yên trên dốc thoải", () => {
+    const slope = { name: "Slope", shape: "cube", position: [0, 0, 0], rotation: [0, 0, -15], scale: [20, 1, 5], collider: "solid" };
+    start("void Update() { if (Time.frameCount == 100) Debug.Log(GetComponent<Rigidbody>().angularVelocity.z < -2f); }", [slope,
+      { name: "Ball", shape: "sphere", position: [-3, 1.9, 0], collider: "solid", rigidbody: true, script: true },
+      { name: "Box", shape: "cube", position: [3, 0.25, 0], rotation: [0, 0, -15], collider: "solid", rigidbody: true }]);
+    const r = run(100);
+    expect(r.logs).toEqual(["True"]);
+    expect(r.get("Ball").position[0]).toBeGreaterThan(0);
+    expect(r.get("Box").position[0]).toBeCloseTo(3, 0);
+  });
+  it("hộp rơi lệch mép thì lật, Freeze Rotation thì không", () => {
+    const ledge = { name: "Ledge", shape: "cube", position: [0, 0, 0], scale: [2, 1, 2], collider: "solid" };
+    const drop = { ...cube, position: [1.3, 1.2, 0], collider: "solid", rigidbody: true };
+    start("", [ledge, drop]);
+    expect(Math.abs(run(60).get("Cube").rotation[2])).toBeGreaterThan(0.2);
+    start("void Start() { GetComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeRotation; }", [ledge, drop]);
+    const r = run(60).get("Cube");
+    expect(r.rotation).toEqual([0, 0, 0, 1]);
+    expect(r.position[1]).toBeCloseTo(1, 1);
+  });
+  it("chồng năm hộp đứng vững, chạm đất đúng một lần", () => {
+    start('void OnCollisionEnter(Collision c) { Debug.Log("vao " + c.gameObject.name); } void OnCollisionExit(Collision c) { Debug.Log("ra"); }', [ground,
+      { ...player, position: [0, 0.5, 0] }, ...[1, 2, 3, 4].map((i) => ({ name: `B${i}`, shape: "cube", position: [0, 0.5 + i, 0], collider: "solid", rigidbody: true }))]);
+    const r = run(300);
+    expect(r.logs.sort()).toEqual(["vao B1", "vao Ground"]);
+    expect(r.get("B4").position[1]).toBeCloseTo(4.5, 1);
+    expect(Math.abs(r.get("B4").position[0])).toBeLessThan(0.05);
+  });
+  it("va chạm cho biết hướng và tốc độ", () => {
+    start("void OnCollisionEnter(Collision c) { Debug.Log(c.GetContact(0).normal); Debug.Log(Mathf.RoundToInt(c.relativeVelocity.magnitude)); }", [ground, player]);
+    expect(run(100).logs).toEqual(["(0.00, 1.00, 0.00)", "7"]);
+  });
+  it("Raycast trúng đúng vật, bỏ qua vật chứa gốc tia", () => {
+    start('void Start() { Debug.Log(Physics.Raycast(transform.position, Vector3.down, out RaycastHit hit, 10f) + " " + hit.collider.name + " " + hit.distance.ToString("F2") + " " + hit.normal); Debug.Log(Physics.Raycast(transform.position, Vector3.down, 2f)); Debug.Log(Physics.OverlapSphere(transform.position, 1f).Length); }', [ground, player]);
+    expect(run(1).logs).toEqual(["True Ground 3.00 (0.00, 1.00, 0.00)", "False", "1"]);
+  });
+  it("sàn kinematic dùng MovePosition chở được hộp", () => {
+    start("Rigidbody rb; void Start() { rb = GetComponent<Rigidbody>(); rb.isKinematic = true; } void FixedUpdate() { rb.MovePosition(rb.position + Vector3.right * Time.deltaTime); }", [
+      { ...cube, scale: [4, 1, 4], collider: "solid", rigidbody: true }, { name: "Box", shape: "cube", position: [0, 1, 0], collider: "solid", rigidbody: true }]);
+    const r = run(100);
+    expect(r.get("Cube").position[0]).toBeCloseTo(2, 2);
+    expect(r.get("Box").position[0]).toBeGreaterThan(1.7);
+  });
+  it("vật kinematic vẫn chạm được trigger đứng yên", () => {
+    start('void Start() { GetComponent<Rigidbody>().isKinematic = true; } void Update() { transform.Translate(0.1f, 0, 0); } void OnTriggerEnter(Collider o) { Debug.Log("vao"); } void OnTriggerExit(Collider o) { Debug.Log("ra"); }', [
+      { ...player, position: [0, 0, 0] }, { name: "Zone", shape: "cube", position: [3, 0, 0], collider: "trigger" }]);
+    expect(run(80).logs).toEqual(["vao", "ra"]);
+  });
+  it("collider của object con thuộc về Rigidbody của cha", () => {
+    start('void OnCollisionEnter(Collision c) { Debug.Log(c.gameObject.name); }', [ground,
+      { id: 5, name: "Body", shape: "empty", position: [0, 3, 0], components: ["Rigidbody", "Test"] },
+      { id: 6, name: "Hull", shape: "cube", parent: 5, position: [0, -1, 0], components: ["MeshRenderer", "BoxCollider"] }]);
+    const r = run(150);
+    expect(r.logs).toEqual(["Ground"]);
+    expect(r.get("Body").position[1]).toBeCloseTo(1.5, 1);
+    expect(r.get("Hull").world[1]).toBeCloseTo(0.5, 1);
+  });
+});
+
+describe("object cha con và object tạo lúc chạy", () => {
+  it("con đi theo cha, SetParent giữ nguyên vị trí ngoài", () => {
+    start("void Start() { transform.position = new Vector3(10, 0, 0); transform.eulerAngles = new Vector3(0, 90, 0); var c = transform.GetChild(0); Debug.Log(c.position); c.SetParent(null); Debug.Log(c.localPosition); Debug.Log(transform.childCount); }", [
+      { ...cube, id: 1, scale: [2, 2, 2] }, { id: 2, name: "Kid", shape: "cube", parent: 1, position: [0, 0, 1], components: ["MeshRenderer"] }]);
+    expect(run(1).logs).toEqual(["(12.00, 0.00, 0.00)", "(12.00, 0.00, 0.00)", "0"]);
+  });
+  it("tắt hoặc xóa cha thì con cũng vậy", () => {
+    const kids = [{ ...cube, id: 1 }, { id: 2, name: "A", shape: "empty", components: [] }, { id: 3, name: "B", shape: "cube", parent: 2, components: ["MeshRenderer"] }];
+    start('void Start() { GameObject.Find("A").SetActive(false); }', kids);
+    expect(run(1).get("B")).toMatchObject({ active: true, visible: false });
+    start('void Start() { Destroy(GameObject.Find("A")); }', kids);
+    expect(run(1).objects).toHaveLength(1);
+  });
+  it("Instantiate chép cả con, giá trị Inspector và tham chiếu nội bộ", () => {
+    const code = JSON.stringify(["using UnityEngine; public class Gun : MonoBehaviour { public Bullet prefab; void Start() { var b = Instantiate(prefab, new Vector3(0, 5, 0), Quaternion.identity); b.gameObject.SetActive(true); Debug.Log(b.name + b.speed + b.tip.name + (b.tip.parent == b.transform)); } }",
+      'using UnityEngine; public class Bullet : MonoBehaviour { public float speed; public Transform tip; void Awake() { Debug.Log("awake"); } }']);
+    const built = JSON.parse(runner.CompileAll(code));
+    expect(built).toMatchObject({ ok: true, scripts: [{ type: "Gun", file: 0 }, { type: "Bullet", file: 1 }] });
+    runner.Load(JSON.stringify({ objects: [{ id: 1, name: "Gun", shape: "empty", components: ["Gun"] },
+      { id: 7, name: "Shot", shape: "sphere", active: true, components: ["MeshRenderer", "Bullet"] }, { id: 8, name: "Tip", shape: "empty", parent: 7, components: [] }],
+    edits: [{ id: 1, component: "Gun", field: "prefab", value: 7 }, { id: 7, component: "Bullet", field: "speed", value: 9 }, { id: 7, component: "Bullet", field: "tip", value: 8 }, { id: 7, component: "GameObject", field: "active", value: false }] }));
+    const r = run(1);
+    expect(r.logs).toEqual(["awake", "Shot(Clone)9TipTrue"]);
+    expect(r.objects.map((o: { id: number; parent?: number }) => [o.id, o.parent ?? 0])).toEqual([[1, 0], [7, 0], [8, 7], [9, 0], [10, 9]]);
+  });
+  it("tạo object mãi không dừng thì báo lỗi thay vì treo", () => {
+    start("void Update() { for (int i = 0; i < 100; i++) Instantiate(gameObject); }");
+    expect(run(20).error.type).toMatch(/TooManyObjects|InfiniteLoop/);
+  });
+  it("CreatePrimitive và AddComponent dùng được lúc chạy", () => {
+    start('void Start() { var g = GameObject.CreatePrimitive(PrimitiveType.Capsule); g.AddComponent<Rigidbody>(); Debug.Log(g.GetComponent<CapsuleCollider>().height); }');
+    expect(run(50).get("Capsule").position[1]).toBeLessThan(-3);
+  });
+  it("coroutine chờ đúng thời gian", () => {
+    start('System.Collections.IEnumerator Blink() { Debug.Log("a"); yield return null; Debug.Log("b" + Time.frameCount); yield return new WaitForSeconds(0.5f); Debug.Log("c" + Mathf.RoundToInt(Time.time * 10)); } void Start() { StartCoroutine(Blink()); }');
+    expect(run(40).logs).toEqual(["a", "b2", "c5"]);
+  });
+  it("lỗi biên dịch cho biết nằm ở file nào", () => {
+    const r = JSON.parse(runner.CompileAll(JSON.stringify(["using UnityEngine; public class A : MonoBehaviour {}", "public class B { int x = ; }"])));
+    expect(r.diagnostics[0]).toMatchObject({ file: 1 });
+    expect(r.scripts).toEqual([]);
   });
 });
 

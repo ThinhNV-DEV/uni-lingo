@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine.Simulation;
 
@@ -19,6 +20,11 @@ namespace UnityEngine
         public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
         public override string ToString() => $"{name} ({GetType().Name})";
 
+        public static T Instantiate<T>(T original) where T : Object => (T)Cloner.Clone(original, null);
+        public static T Instantiate<T>(T original, Transform parent) where T : Object => (T)Cloner.Clone(original, parent);
+        public static T Instantiate<T>(T original, Vector3 position, Quaternion rotation, Transform parent = null) where T : Object =>
+            (T)Cloner.Clone(original, parent, position, rotation);
+
         public static void Destroy(Object target) => World.Destroy(target, 0f);
         public static void Destroy(Object target, float delay) => World.Destroy(target, delay);
         public static void print(object message) => Debug.Log(message);
@@ -32,52 +38,51 @@ namespace UnityEngine
         public override string name { get => gameObject.name; set => gameObject.name = value; }
         public T GetComponent<T>() => gameObject.GetComponent<T>();
         public bool TryGetComponent<T>(out T component) => gameObject.TryGetComponent(out component);
+        public T[] GetComponents<T>() => gameObject.GetComponents<T>();
+        public T GetComponentInChildren<T>() => gameObject.GetComponentInChildren<T>();
+        public T GetComponentInParent<T>() => gameObject.GetComponentInParent<T>();
+        public T[] GetComponentsInChildren<T>() => gameObject.GetComponentsInChildren<T>();
         public bool CompareTag(string tag) => gameObject.CompareTag(tag);
     }
 
     public class Behaviour : Component
     {
         public bool enabled { get; set; } = true;
-        public bool isActiveAndEnabled => enabled && gameObject.activeSelf;
+        public bool isActiveAndEnabled => enabled && gameObject.activeInHierarchy;
+    }
+
+    public class YieldInstruction { }
+    public sealed class WaitForSeconds : YieldInstruction
+    {
+        internal readonly float seconds;
+        public WaitForSeconds(float seconds) { this.seconds = seconds; }
+    }
+    public sealed class Coroutine : YieldInstruction
+    {
+        internal readonly IEnumerator routine;
+        internal bool done;
+        internal int tick;
+        internal float wakeAt;
+        internal Coroutine waitFor;
+        internal Coroutine(IEnumerator routine) { this.routine = routine; }
     }
 
     public class MonoBehaviour : Behaviour
     {
         internal bool awoken, started;
+        internal readonly List<Coroutine> coroutines = new List<Coroutine>();
+        public Coroutine StartCoroutine(IEnumerator routine)
+        {
+            var c = new Coroutine(routine);
+            coroutines.Add(c);
+            World.Advance(c); // Chạy ngay tới yield đầu tiên
+            return c;
+        }
+        public void StopCoroutine(Coroutine c) { if (c != null) c.done = true; }
+        public void StopAllCoroutines() { foreach (var c in coroutines) c.done = true; }
     }
 
-    public enum Space { World, Self }
-
-    public sealed class Transform : Component
-    {
-        public Vector3 position { get; set; }
-        public Quaternion rotation { get; set; } = Quaternion.identity;
-        public Vector3 localScale { get; set; } = Vector3.one;
-        public Vector3 localPosition { get => position; set => position = value; }
-        public Quaternion localRotation { get => rotation; set => rotation = value; }
-        public Vector3 eulerAngles { get => rotation.eulerAngles; set => rotation = Quaternion.Euler(value); }
-        public Vector3 localEulerAngles { get => eulerAngles; set => eulerAngles = value; }
-        public Vector3 forward => rotation * Vector3.forward;
-        public Vector3 right => rotation * Vector3.right;
-        public Vector3 up => rotation * Vector3.up;
-
-        public void Translate(Vector3 delta, Space relativeTo = Space.Self) =>
-            position += relativeTo == Space.Self ? rotation * delta : delta;
-        public void Translate(float x, float y, float z, Space relativeTo = Space.Self) =>
-            Translate(new Vector3(x, y, z), relativeTo);
-        public void Rotate(Vector3 euler, Space relativeTo = Space.Self)
-        {
-            var q = Quaternion.Euler(euler);
-            rotation = relativeTo == Space.Self ? rotation * q : q * rotation;
-        }
-        public void Rotate(float x, float y, float z, Space relativeTo = Space.Self) =>
-            Rotate(new Vector3(x, y, z), relativeTo);
-        public void Rotate(Vector3 axis, float angle, Space relativeTo = Space.Self)
-        {
-            var q = Quaternion.AngleAxis(angle, axis);
-            rotation = relativeTo == Space.Self ? rotation * q : q * rotation;
-        }
-    }
+    public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane }
 
     public sealed class GameObject : Object
     {
@@ -86,7 +91,14 @@ namespace UnityEngine
         internal string shape = "empty";
         public string tag { get; set; } = "Untagged";
         public bool activeSelf { get; private set; } = true;
-        public bool activeInHierarchy => activeSelf;
+        public bool activeInHierarchy
+        {
+            get
+            {
+                for (var t = transform; t is not null; t = t.above) if (!t.gameObject.activeSelf) return false;
+                return true;
+            }
+        }
         public Transform transform { get; }
 
         public GameObject() : this("New Game Object") { }
@@ -97,7 +109,7 @@ namespace UnityEngine
             components.Add(transform);
             World.Add(this);
         }
-        public void SetActive(bool value) => activeSelf = value;
+        public void SetActive(bool value) { activeSelf = value; if (value) World.Awaken(this); }
         public bool CompareTag(string tag) => this.tag == tag;
         public T GetComponent<T>()
         {
@@ -109,7 +121,53 @@ namespace UnityEngine
             component = GetComponent<T>();
             return component != null;
         }
-        public T AddComponent<T>() where T : Component, new() => (T)AddComponent(new T());
+        public T[] GetComponents<T>()
+        {
+            var found = new List<T>();
+            foreach (var c in components) if (c is T t && !c.destroyed) found.Add(t);
+            return found.ToArray();
+        }
+        public T GetComponentInParent<T>()
+        {
+            for (var t = transform; t is not null; t = t.above) if (t.gameObject.GetComponent<T>() is { } found) return found;
+            return default;
+        }
+        public T GetComponentInChildren<T>()
+        {
+            foreach (var g in Family()) if (g.activeInHierarchy && g.GetComponent<T>() is { } found) return found;
+            return default;
+        }
+        public T[] GetComponentsInChildren<T>()
+        {
+            var found = new List<T>();
+            foreach (var g in Family()) if (g.activeInHierarchy) found.AddRange(g.GetComponents<T>());
+            return found.ToArray();
+        }
+        /// <summary>Object này rồi tới con cháu, theo thứ tự trong Hierarchy.</summary>
+        internal IEnumerable<GameObject> Family()
+        {
+            yield return this;
+            foreach (var child in transform.children.ToArray())
+                foreach (var g in child.gameObject.Family()) yield return g;
+        }
+        public T AddComponent<T>() where T : Component, new()
+        {
+            var c = (T)World.Attach(this, new T());
+            World.Awaken(this);
+            return c;
+        }
+        public static GameObject CreatePrimitive(PrimitiveType type)
+        {
+            var g = World.Spawn(type.ToString(), type.ToString().ToLowerInvariant(), null);
+            World.Attach(g, type switch
+            {
+                PrimitiveType.Sphere => new SphereCollider(),
+                PrimitiveType.Capsule or PrimitiveType.Cylinder => new CapsuleCollider(),
+                PrimitiveType.Plane => new MeshCollider(),
+                _ => new BoxCollider(),
+            });
+            return g;
+        }
         internal Component AddComponent(Component c)
         {
             c.gameObject = this;
@@ -119,6 +177,7 @@ namespace UnityEngine
         public static GameObject Find(string name) => World.Find(g => g.name == name);
         public static GameObject FindWithTag(string tag) => World.Find(g => g.tag == tag);
         public static GameObject FindGameObjectWithTag(string tag) => FindWithTag(tag);
+        public static GameObject[] FindGameObjectsWithTag(string tag) => World.FindAll(g => g.tag == tag);
     }
 
     public sealed class Material : Object { public Color color { get; set; } = Color.white; }
@@ -141,51 +200,6 @@ namespace UnityEngine
         public Color color { get; set; } = new Color(1f, 0.957f, 0.87f);
         public float intensity { get; set; } = 1f;
     }
-
-    public class Collider : Component
-    {
-        public bool enabled { get; set; } = true;
-        public bool isTrigger { get; set; }
-    }
-    public sealed class BoxCollider : Collider { }
-    public sealed class SphereCollider : Collider { }
-
-    public sealed class Collision
-    {
-        public Collider collider { get; internal set; }
-        public GameObject gameObject => collider.gameObject;
-        public Transform transform => collider.transform;
-    }
-
-    public enum ForceMode { Force = 0, Impulse = 1, VelocityChange = 2, Acceleration = 5 }
-
-    public sealed class Rigidbody : Component
-    {
-        internal Vector3 pendingVelocity;
-        internal Vector3? moveTarget;
-        public float mass { get; set; } = 1f;
-        public float linearDamping { get; set; }
-        public bool useGravity { get; set; } = true;
-        public bool isKinematic { get; set; }
-        public Vector3 linearVelocity { get; set; }
-        public Vector3 position { get => transform.position; set => transform.position = value; }
-        public void MovePosition(Vector3 target) => moveTarget = target;
-        public void AddForce(float x, float y, float z, ForceMode mode = ForceMode.Force) =>
-            AddForce(new Vector3(x, y, z), mode);
-        public void AddForce(Vector3 force, ForceMode mode = ForceMode.Force)
-        {
-            if (isKinematic) return;
-            pendingVelocity += mode switch
-            {
-                ForceMode.Impulse => force / mass,
-                ForceMode.VelocityChange => force,
-                ForceMode.Acceleration => force * Time.fixedDeltaTime,
-                _ => force / mass * Time.fixedDeltaTime,
-            };
-        }
-    }
-
-    public static class Physics { public static Vector3 gravity { get; set; } = new Vector3(0, -9.81f, 0); }
 
     public static class Time
     {
@@ -211,7 +225,7 @@ namespace UnityEngine
     [AttributeUsage(AttributeTargets.Field)] public sealed class TooltipAttribute : Attribute { public TooltipAttribute(string t) { } }
     [AttributeUsage(AttributeTargets.Field)] public sealed class RangeAttribute : Attribute { public readonly float min, max; public RangeAttribute(float min, float max) { this.min = min; this.max = max; } }
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
-    public sealed class RequireComponent : Attribute { public RequireComponent(Type t) { } }
+    public sealed class RequireComponent : Attribute { internal readonly Type type; public RequireComponent(Type t) { type = t; } }
 }
 
 namespace UnityEngine.InputSystem
@@ -235,6 +249,8 @@ namespace UnityEngine.InputSystem
         public KeyControl dKey { get; } = new KeyControl("KeyD");
         public KeyControl eKey { get; } = new KeyControl("KeyE");
         public KeyControl rKey { get; } = new KeyControl("KeyR");
+        public KeyControl qKey { get; } = new KeyControl("KeyQ");
+        public KeyControl fKey { get; } = new KeyControl("KeyF");
         public KeyControl spaceKey { get; } = new KeyControl("Space");
         public KeyControl enterKey { get; } = new KeyControl("Enter");
         public KeyControl leftShiftKey { get; } = new KeyControl("ShiftLeft");

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { challenges, judge } from "@/content/challenges";
 import { lessonContents } from "@/content/lessons";
-import type { Diagnostic } from "@/lib/csharp";
+import type { Diagnostic, Snapshot } from "@/lib/csharp";
 import { loadRunner, type Runner } from "./runner";
 
 let runner: Runner;
@@ -44,13 +44,16 @@ const solutions: Record<string, [from: string, to: string]> = {
   chase: ["// Tiến về phía mục tiêu", "transform.position = Vector3.MoveTowards(transform.position, target.position, speed * Time.deltaTime);"],
 };
 
-/** Chơi hộ: giữ D và nhấp nhả Space trong 8 giây, sau đó giữ A. */
+/** Chơi hộ: đi về phía đồng xu hoặc đích gần nhất, vừa đi vừa nhấp nhả Space. */
 function playThrough(code: string, c: (typeof challenges)[number]) {
   expect(errors(code)).toEqual([]);
-  let status = judge(c.goal, JSON.parse(runner.Load(JSON.stringify({ objects: c.scene }))));
+  let snapshot: Snapshot = JSON.parse(runner.Load(JSON.stringify({ objects: c.scene })));
+  let status = judge(c.goal, snapshot);
   for (let f = 0; f < 60 * 14 && status === "playing"; f++) {
-    const keys = [f < 60 * 8 ? "KeyD" : "KeyA", f % 12 < 6 ? "Space" : ""].filter((k) => c.keys.includes(k));
-    const snapshot = JSON.parse(runner.Step(1 / 60, keys.join(",")));
+    const x = snapshot.objects.find((o) => o.name === "Player")!.position[0];
+    const ahead = snapshot.objects.filter((o) => o.tag === "Coin" || o.name === "Goal").map((o) => o.position[0] - x).sort((a, b) => Math.abs(a) - Math.abs(b))[0] ?? 0;
+    const keys = [ahead > 0.1 ? "KeyD" : ahead < -0.1 ? "KeyA" : "", f % 12 < 6 ? "Space" : ""].filter((k) => c.keys.includes(k));
+    snapshot = JSON.parse(runner.Step(1 / 60, keys.join(",")));
     expect(snapshot.error).toBeUndefined();
     status = judge(c.goal, snapshot);
   }

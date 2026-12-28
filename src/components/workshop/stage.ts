@@ -1,7 +1,6 @@
 import * as THREE from "three";
-import type { SceneObject, Snapshot, SnapshotObject } from "@/lib/csharp";
-
-type Quat = [number, number, number, number];
+import type { Snapshot, SnapshotObject } from "@/lib/csharp";
+import { colorOf, isActive, nameOf, poseOf, type SceneDoc } from "@/lib/scene-doc";
 
 /** Unity dùng hệ trục tay trái, three.js tay phải: lật trục Z. */
 export function place(node: THREE.Object3D, o: Pick<SnapshotObject, "position" | "rotation">) {
@@ -9,39 +8,67 @@ export function place(node: THREE.Object3D, o: Pick<SnapshotObject, "position" |
   node.quaternion.set(-o.rotation[0], -o.rotation[1], o.rotation[2], o.rotation[3]);
 }
 
-const quatOf = (euler: [number, number, number] = [0, 0, 0]): Quat => {
-  const [x, y, z] = euler.map(THREE.MathUtils.degToRad);
-  return new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, "YXZ")).toArray() as Quat;
-};
-
-/** Cảnh gốc, vẽ được ngay khi máy chạy C# còn đang tải. */
-export function previewOf(scene: SceneObject[]): Snapshot {
-  const objects = scene.map((o, i): SnapshotObject => {
-    const c = new THREE.Color().setStyle(o.color ?? "#ffffff", THREE.LinearSRGBColorSpace);
-    return {
-      id: i + 1, active: true, visible: o.shape === "cube" || o.shape === "sphere", name: o.name, tag: o.tag ?? "Untagged", shape: o.shape,
-      position: o.position ?? [0, 0, 0], rotation: quatOf(o.rotation), scale: o.scale ?? [1, 1, 1], color: [c.r, c.g, c.b, 1],
-    };
-  });
-  const camera = objects.find((o) => o.shape === "camera");
-  const light = objects.find((o) => o.shape === "light");
+/** Cảnh đang soạn, vẽ được ngay khi máy chạy C# còn đang tải. */
+export function previewOf(doc: SceneDoc): Snapshot {
+  const objects: SnapshotObject[] = [];
+  const add = (parent: number | undefined, shown: boolean) => {
+    for (const o of doc.objects) {
+      if (o.parent !== parent) continue;
+      const active = isActive(doc, o);
+      const { position, rotation, scale } = poseOf(doc, o);
+      const c = new THREE.Color().setStyle(o.color ?? "#ffffff", THREE.LinearSRGBColorSpace);
+      objects.push({
+        id: o.id, parent, active, visible: shown && active && o.components.includes("MeshRenderer"), name: nameOf(doc, o), tag: o.tag ?? "Untagged", shape: o.shape,
+        position, rotation: rotation.toArray() as Quat, scale, color: (colorOf(doc, o) as Quat | undefined) ?? [c.r, c.g, c.b, 1],
+      });
+      add(o.id, shown && active);
+    }
+  };
+  add(undefined, true);
+  const camera = objects.find((o) => o.shape === "camera" && o.active && !o.parent);
+  const light = objects.find((o) => o.shape === "light" && o.active && !o.parent);
   return {
     time: 0, objects, logs: [],
     camera: camera && { position: camera.position, rotation: camera.rotation, fov: 60, background: [0.81, 0.9, 1, 1] },
     light: light && { position: light.position, rotation: light.rotation, color: [1, 0.957, 0.87, 1], intensity: 1 },
   };
 }
+type Quat = [number, number, number, number];
 
-const box = new THREE.BoxGeometry();
-const sphere = new THREE.SphereGeometry(0.5, 24, 16);
+const shapes: Record<string, THREE.BufferGeometry> = {
+  cube: new THREE.BoxGeometry(),
+  sphere: new THREE.SphereGeometry(0.5, 24, 16),
+  capsule: new THREE.CapsuleGeometry(0.5, 1, 8, 24),
+  cylinder: new THREE.CylinderGeometry(0.5, 0.5, 2, 32),
+  plane: new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2),
+};
+
+/** Object trong cây three.js; hình vẽ là con riêng để ẩn hình mà không ẩn các object con. */
+export type Node = THREE.Group & { mesh?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> };
+
+let stripeMap: THREE.Texture | undefined;
+function stripes(): THREE.Texture {
+  if (stripeMap) return stripeMap;
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 8;
+  const c = canvas.getContext("2d")!;
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, 128, 8);
+  c.fillStyle = "#e3e3e3";
+  for (let i = 0; i < 128; i += 32) c.fillRect(i, 0, 16, 8);
+  stripeMap = new THREE.CanvasTexture(canvas);
+  stripeMap.colorSpace = THREE.SRGBColorSpace;
+  return stripeMap;
+}
 
 /** Dựng object của Unity thành hình three.js, dùng chung cho cửa sổ Scene và Game. */
 export class Stage {
   readonly scene = new THREE.Scene();
-  readonly nodes = new Map<number, THREE.Object3D>();
+  readonly nodes = new Map<number, Node>();
   private sun = new THREE.DirectionalLight();
 
-  constructor(private onAdd?: (node: THREE.Object3D, o: SnapshotObject) => void) {
+  constructor(private onAdd?: (node: Node, o: SnapshotObject) => void) {
     this.scene.add(new THREE.HemisphereLight("#ffffff", "#9fb8c9", 2), this.sun, this.sun.target);
     this.sun.castShadow = true;
     Object.assign(this.sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 });
@@ -55,17 +82,27 @@ export class Stage {
       seen.add(o.id);
       let node = this.nodes.get(o.id);
       if (!node) {
-        if (o.shape === "cube" || o.shape === "sphere") {
-          node = new THREE.Mesh(o.shape === "sphere" ? sphere : box, new THREE.MeshStandardMaterial({ roughness: 0.6 }));
-          node.castShadow = node.receiveShadow = true;
-        } else node = new THREE.Group();
+        node = new THREE.Group() as Node;
+        const shape = shapes[o.shape];
+        if (shape) {
+          node.mesh = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ roughness: 0.6 }));
+          node.mesh.castShadow = node.mesh.receiveShadow = true;
+          // Quả bóng một màu thì không thấy nó lăn: kẻ thêm vạch mờ
+          if (o.shape === "sphere") node.mesh.material.map = stripes();
+          node.add(node.mesh);
+        }
         node.userData.id = o.id;
         this.nodes.set(o.id, node);
-        this.scene.add(node);
         this.onAdd?.(node, o);
       }
-      node.visible = node instanceof THREE.Mesh ? o.visible : o.active;
-      if (node instanceof THREE.Mesh) (node.material as THREE.MeshStandardMaterial).color.setRGB(o.color[0], o.color[1], o.color[2], THREE.SRGBColorSpace);
+      // Trong snapshot, cha luôn đứng trước con
+      const parent = (o.parent && this.nodes.get(o.parent)) || this.scene;
+      if (node.parent !== parent) parent.add(node);
+      node.visible = o.active;
+      if (node.mesh) {
+        node.mesh.visible = o.visible;
+        node.mesh.material.color.setRGB(o.color[0], o.color[1], o.color[2], THREE.SRGBColorSpace);
+      }
       if (o.id === held) continue;
       place(node, o);
       node.scale.set(...o.scale);
@@ -82,9 +119,9 @@ export class Stage {
     }
   }
 
-  private remove(id: number, node: THREE.Object3D) {
-    if (node instanceof THREE.Mesh) (node.material as THREE.Material).dispose();
-    this.scene.remove(node);
+  private remove(id: number, node: Node) {
+    node.mesh?.material.dispose();
+    node.removeFromParent();
     this.nodes.delete(id);
   }
 

@@ -13,7 +13,7 @@ import { explainDiagnostic, type Diagnostic } from "@/lib/csharp";
 export type CodeHandle = { goTo: (offset: number) => void };
 type Props = { ref: Ref<CodeHandle>; initialCode: string; diagnostics: Diagnostic[]; onChange: (code: string) => void };
 
-/** Đổi `key` để nạp code khác. */
+/** Đổi `key` để nạp code khác. `diagnostics` chỉ gồm lỗi của file này. */
 export function CodeEditor({ ref, initialCode, diagnostics, onChange }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);

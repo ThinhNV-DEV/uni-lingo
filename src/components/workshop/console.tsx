@@ -4,7 +4,7 @@ import { CircleAlert, MessageCircle, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 export type Level = "log" | "warning" | "error";
-export type Entry = { level: Level; text: string; detail?: string; at?: { line: number; from: number } };
+export type Entry = { level: Level; text: string; detail?: string; at?: { line: number; from: number; file: number } };
 
 const looks = {
   log: { Icon: MessageCircle, color: "text-[#e6e6e6]", name: "Thông báo" },
@@ -13,7 +13,7 @@ const looks = {
 };
 const levels: Level[] = ["log", "warning", "error"];
 
-export function Console({ entries, onClear, onOpen }: { entries: Entry[]; onClear: () => void; onOpen: (at: { line: number; from: number }) => void }) {
+export function Console({ entries, onClear, onOpen }: { entries: Entry[]; onClear: () => void; onOpen: (at: NonNullable<Entry["at"]>) => void }) {
   const [collapse, setCollapse] = useState(false);
   const [off, setOff] = useState<Level[]>([]);
   const list = useRef<HTMLUListElement>(null);
@@ -21,7 +21,7 @@ export function Console({ entries, onClear, onOpen }: { entries: Entry[]; onClea
   const rows: (Entry & { count: number })[] = [];
   for (const e of entries) {
     if (off.includes(e.level)) continue;
-    const same = collapse ? rows.findIndex((r) => r.text === e.text && r.level === e.level && r.at?.from === e.at?.from) : -1;
+    const same = collapse ? rows.findIndex((r) => r.text === e.text && r.level === e.level && r.at?.from === e.at?.from && r.at?.file === e.at?.file) : -1;
     if (same < 0) rows.push({ ...e, count: 1 });
     else rows[same] = { ...rows[same], count: rows[same].count + 1 };
   }

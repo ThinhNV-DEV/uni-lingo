@@ -5,7 +5,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "reac
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
-import type { Edit, Snapshot } from "@/lib/csharp";
+import type { ComponentInfo, Edit, Snapshot } from "@/lib/csharp";
 import { createRenderer, Stage } from "./stage";
 
 export type SceneHandle = { show: (snapshot: Snapshot) => void };
@@ -44,6 +44,41 @@ function gizmoIcon(shape: string): THREE.Sprite {
     c.stroke();
   }
   return new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), sizeAttenuation: false, depthTest: false }));
+}
+
+/** Viền xanh của collider trên object đang chọn, tính theo hệ trục của chính object. */
+function colliderLines(c: ComponentInfo, shape: string): THREE.Vector3[] {
+  const get = <T,>(name: string, fallback: T) => (c.fields.find((f) => f.name === name)?.value as T | undefined) ?? fallback;
+  const [cx, cy, cz] = get("center", [0, 0, 0]);
+  const points: THREE.Vector3[] = [];
+  const line = (a: number[], b: number[]) => { for (const p of [a, b]) points.push(new THREE.Vector3(p[0] + cx, p[1] + cy, -(p[2] + cz))); };
+  const arc = (at: (t: number) => number[], from = 0, to = Math.PI * 2) => {
+    for (let i = 0; i < 32; i++) line(at(from + ((to - from) * i) / 32), at(from + ((to - from) * (i + 1)) / 32));
+  };
+  if (c.type === "BoxCollider") {
+    const [x, y, z] = get("size", [1, 1, 1]).map((n) => n / 2);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      line([-x, a * y, b * z], [x, a * y, b * z]);
+      line([a * x, -y, b * z], [a * x, y, b * z]);
+      line([a * x, b * y, -z], [a * x, b * y, z]);
+    }
+  } else if (c.type === "SphereCollider") {
+    const r = get("radius", 0.5);
+    arc((t) => [Math.cos(t) * r, Math.sin(t) * r, 0]);
+    arc((t) => [Math.cos(t) * r, 0, Math.sin(t) * r]);
+    arc((t) => [0, Math.cos(t) * r, Math.sin(t) * r]);
+  } else if (c.type === "CapsuleCollider" || shape === "capsule") {
+    const r = get("radius", 0.5);
+    const h = Math.max(0, get("height", 2) / 2 - r);
+    for (const side of [1, -1]) {
+      arc((t) => [Math.cos(t) * r, side * h, Math.sin(t) * r]);
+      arc((t) => [Math.cos(t) * r, side * (h + Math.sin(t) * r), 0], 0, Math.PI);
+      arc((t) => [0, side * (h + Math.sin(t) * r), Math.cos(t) * r], 0, Math.PI);
+      line([side * r, -h, 0], [side * r, h, 0]);
+      line([0, -h, side * r], [0, h, side * r]);
+    }
+  }
+  return points;
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -90,7 +125,12 @@ export function SceneView({ ref, selected, onSelect, onEdit }: Props) {
     grid.position.y = 0.01;
     const outline = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: "#ff8a1f", side: THREE.BackSide }));
     outline.visible = false;
-    stage.scene.add(grid, outline);
+    outline.matrixAutoUpdate = false;
+    const wires = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: "#91f48b", depthTest: false, transparent: true }));
+    wires.matrixAutoUpdate = false;
+    wires.renderOrder = 1;
+    let wiresOf: Snapshot["inspected"];
+    stage.scene.add(grid, outline, wires);
 
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
     camera.position.set(13, 11.5, 17);
@@ -113,21 +153,35 @@ export function SceneView({ ref, selected, onSelect, onEdit }: Props) {
         gizmo.setSpace(mode === "translate" ? "world" : "local");
         if (gizmo.object !== node) gizmo.attach(node);
       } else gizmo.detach();
-      outline.visible = node instanceof THREE.Mesh && node.visible;
-      if (node instanceof THREE.Mesh) {
-        outline.geometry = node.geometry;
-        outline.position.copy(node.position);
-        outline.quaternion.copy(node.quaternion);
-        outline.scale.set(Math.abs(node.scale.x) + 0.09, Math.abs(node.scale.y) + 0.09, Math.abs(node.scale.z) + 0.09);
+      node?.updateWorldMatrix(true, false);
+      outline.visible = !!node?.mesh?.visible;
+      if (node?.mesh) {
+        outline.geometry = node.mesh.geometry;
+        // Dày đều mọi phía dù object bị kéo dài
+        const grow = new THREE.Vector3().setFromMatrixScale(node.matrixWorld).toArray().map((s) => 1 + 0.09 / Math.max(0.01, s));
+        outline.matrix.copy(node.matrixWorld).scale(new THREE.Vector3(...grow));
+      }
+      const { inspected, objects } = latest.current;
+      wires.visible = !!node && inspected?.id === id;
+      if (node && wires.visible) {
+        wires.matrix.copy(node.matrixWorld);
+        if (wiresOf !== inspected) {
+          wiresOf = inspected;
+          const shape = objects.find((o) => o.id === id)?.shape ?? "";
+          wires.geometry.dispose();
+          wires.geometry = new THREE.BufferGeometry().setFromPoints(inspected!.components.filter((c) => c.type.endsWith("Collider") && c.enabled).flatMap((c) => colliderLines(c, shape)));
+        }
       }
       if (element.clientWidth) renderer.render(stage.scene, camera);
     };
     const frame = () => {
       const node = nodeOf(props.current.selected);
       if (!node) return;
-      const away = camera.position.clone().sub(orbit.target).setLength(Math.max(5, Math.max(...node.scale.toArray()) * 1.6));
-      orbit.target.copy(node.position);
-      camera.position.copy(node.position).add(away);
+      const center = node.getWorldPosition(new THREE.Vector3());
+      const size = node.mesh ? new THREE.Box3().setFromObject(node.mesh).getSize(new THREE.Vector3()).length() : 0;
+      const away = camera.position.clone().sub(orbit.target).setLength(Math.max(5, size * 1.4));
+      orbit.target.copy(center);
+      camera.position.copy(center).add(away);
       orbit.update();
       draw();
     };
@@ -155,8 +209,11 @@ export function SceneView({ ref, selected, onSelect, onEdit }: Props) {
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
       const r = canvas.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
-      const hit = ray.intersectObjects([...stage.nodes.values()].filter((n) => n.visible), true)[0]?.object;
-      props.current.onSelect(hit ? (hit.userData.id ?? hit.parent?.userData.id ?? 0) : 0);
+      const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent));
+      // Chỉ xét hình và biểu tượng của từng object, chúng là con trực tiếp của node
+      const targets = [...stage.nodes.values()].flatMap((n) => n.children.filter((c) => c instanceof THREE.Mesh || c instanceof THREE.Sprite)).filter(shown);
+      const hit = ray.intersectObjects(targets, false)[0]?.object;
+      props.current.onSelect(hit?.parent?.userData.id ?? 0);
     };
     canvas.addEventListener("pointerdown", onDown, true);
     canvas.addEventListener("pointerup", onUp);
@@ -177,6 +234,7 @@ export function SceneView({ ref, selected, onSelect, onEdit }: Props) {
       orbit.dispose();
       stage.dispose();
       grid.dispose();
+      wires.geometry.dispose();
       renderer.dispose();
       canvas.remove();
     };

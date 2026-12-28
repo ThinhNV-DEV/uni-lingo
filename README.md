@@ -47,11 +47,13 @@ Thử thách code nằm trong `src/content/challenges.ts`.
 ## C# chạy trong trình duyệt thế nào
 
 - `csharp/UnityShim`: bản mô phỏng một phần API Unity (Transform, Rigidbody, Collider, Keyboard, vòng đời MonoBehaviour).
+- `csharp/UnityShim/Solver.cs`: nối các component vật lý với [Jitter2](https://github.com/notgiven688/jitterphysics2) (giấy phép MIT): xoay, nảy, ma sát, lăn, Raycast.
 - `csharp/Runner`: dùng Roslyn để biên dịch code người học và chạy từng frame. Mỗi vòng lặp được chèn bộ chặn chạy vô hạn.
 - `public/csharp`: bản build WebAssembly và Web Worker. Bản build được commit để chạy app không cần cài .NET.
 - Three.js vẽ lại cảnh từ snapshot mỗi frame.
 - `csharp/Runner/Inspector.cs`: đọc và ghi các ô Inspector trên object thật, theo đúng luật của Unity (trường public hoặc có `[SerializeField]`).
 - `src/components/workshop`: giao diện Editor gồm Hierarchy, Project, Inspector, Scene, Game và Console.
+- `src/lib/scene-doc.ts`, `src/lib/games.ts`: cảnh đang soạn và các game tự làm, lưu trong localStorage của trình duyệt.
 
 Sau khi sửa `csharp/`, cài .NET SDK 10 rồi chạy `npm run build:csharp`.
 

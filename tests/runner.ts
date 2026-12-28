@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 // Đúng bản WebAssembly mà trình duyệt tải, không phải bản giả lập.
 export type Runner = {
   Compile(code: string): string;
+  CompileAll(files: string): string;
   Load(scene: string): string;
   Step(dt: number, keys: string): string;
   Inspect(id: number): string;

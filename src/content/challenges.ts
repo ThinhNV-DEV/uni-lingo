@@ -29,7 +29,7 @@ const FLOOR: SceneObject[] = [CAMERA, LIGHT, GROUND, ...[-7.9, 7.9].map((x, i): 
   name: `Fence${i}`, shape: "cube", position: [x, 0.5, 0], scale: [0.2, 1, 8], color: "#c98d5a", collider: "solid",
 }))];
 const player = (position: [number, number, number]): SceneObject => ({
-  name: "Player", shape: "cube", tag: "Player", position, color: "#6c5ce7", collider: "solid", rigidbody: true, script: true,
+  name: "Player", shape: "cube", tag: "Player", position, color: "#6c5ce7", collider: "solid", rigidbody: true, upright: true, script: true,
 });
 const coin = (name: string, position: [number, number, number]): SceneObject => ({
   name, shape: "sphere", tag: "Coin", position, scale: [0.6, 0.6, 0.6], color: "#ffc145", collider: "trigger",
@@ -346,9 +346,10 @@ export type GoalStatus = "playing" | "won" | "lost";
 export function judge(goal: Goal, snapshot: Snapshot): GoalStatus {
   if (goal.kind === "collect") return snapshot.objects.some((o) => o.visible && o.tag === goal.tag) ? "playing" : "won";
   if (goal.kind === "log") return snapshot.logs.some((l) => l.text.trim() === goal.text) ? "won" : "playing";
-  const find = (name: string) => snapshot.objects.find((o) => o.visible && o.name === name)?.position;
-  const a = find("Player");
-  const b = find(goal.target);
+  const find = (name: string) => snapshot.objects.find((o) => o.visible && o.name === name);
+  const place = (o?: Snapshot["objects"][number]) => o && (o.world ?? o.position);
+  const a = place(find("Player"));
+  const b = place(find(goal.target));
   // Chỉ so trên mặt đất, vì đích và nhân vật cao khác nhau
   if (a && b && Math.hypot(a[0] - b[0], a[2] - b[2]) <= goal.distance && snapshot.time <= goal.within) return "won";
   return snapshot.time > goal.within ? "lost" : "playing";

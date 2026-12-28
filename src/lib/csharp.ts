@@ -1,5 +1,7 @@
 export type Diagnostic = {
   id: string;
+  /** Thứ tự của file trong danh sách đã gửi đi biên dịch. */
+  file: number;
   severity: "error" | "warning";
   message: string;
   line: number;
@@ -7,16 +9,27 @@ export type Diagnostic = {
   from: number;
   to: number;
 };
+export type Shape = "cube" | "sphere" | "capsule" | "cylinder" | "plane" | "empty" | "camera" | "light";
 export type SceneObject = {
+  /** Mặc định là số thứ tự trong cảnh, tính từ 1. */
+  id?: number;
+  parent?: number;
   name: string;
-  shape: "cube" | "sphere" | "empty" | "camera" | "light";
+  shape: Shape;
+  /** Tên các component ngoài Transform; "*" là mọi script trong code. Có mục này thì bỏ qua các cách viết tắt collider, rigidbody, script. */
+  components?: string[];
+  /** Collider là trigger. */
+  trigger?: boolean;
   tag?: string;
+  /** Vị trí, góc xoay (độ) và cỡ so với object cha. */
   position?: [number, number, number];
   rotation?: [number, number, number];
   scale?: [number, number, number];
   color?: string;
   collider?: "solid" | "trigger";
   rigidbody?: boolean;
+  /** Không bị ngã và trượt trơn trên tường: Freeze Rotation, ma sát bằng 0. */
+  upright?: boolean;
   /** Object được gắn script của người học. */
   script?: boolean;
 };
@@ -25,6 +38,10 @@ type Quat = [number, number, number, number];
 export type SnapshotObject = {
   /** Số thứ tự tạo ra, bắt đầu từ 1: object thứ n trong cảnh gốc luôn có id n. */
   id: number;
+  /** Object cha, không có khi nằm ngoài cùng. */
+  parent?: number;
+  /** Vị trí thật ngoài thế giới, chỉ có khi có cha. */
+  world?: Vec3;
   /** Đang bật (activeSelf). */
   active: boolean;
   /** Đang bật và có Renderer đang bật. */
@@ -32,6 +49,7 @@ export type SnapshotObject = {
   name: string;
   tag: string;
   shape: string;
+  /** So với object cha, cùng rotation và scale. */
   position: Vec3;
   rotation: Quat;
   scale: Vec3;
@@ -40,7 +58,7 @@ export type SnapshotObject = {
 export type FieldValue = number | boolean | string | number[];
 export type Field = {
   name: string;
-  kind: "float" | "int" | "bool" | "string" | "vector3" | "vector2" | "color" | "enum" | "object";
+  kind: "float" | "int" | "bool" | "string" | "vector3" | "vector2" | "color" | "enum" | "constraints" | "object";
   value: FieldValue;
   /** Tên giá trị của enum, hoặc id các object gán được. */
   options?: (string | number)[];
@@ -51,7 +69,10 @@ export type Field = {
 };
 export type ComponentInfo = { type: string; script: boolean; enabled?: boolean; fields: Field[] };
 /** Một ô đã sửa trong Inspector hoặc bằng công cụ của Scene. */
-export type Edit = { id: number; component: string; field: string; value: FieldValue };
+export type Edit = { id: number; component: string; field: string; value: FieldValue;
+  /** value là id của một object. */
+  ref?: boolean };
+export type ScriptInfo = { type: string; file: number };
 export type Snapshot = {
   time: number;
   objects: SnapshotObject[];
@@ -136,13 +157,14 @@ export class CsharpRuntime {
     });
   }
 
-  async compile(code: string) {
-    const result = await this.call<{ ok: boolean; diagnostics: Diagnostic[] }>("Compile", [code], 30_000);
+  async compile(files: string[]) {
+    const result = await this.call<{ ok: boolean; diagnostics: Diagnostic[]; scripts: ScriptInfo[] }>("CompileAll", [JSON.stringify(files)], 30_000);
     // CS0649 "chưa từng được gán": Unity cũng ẩn vì biến có thể được gán trong Inspector
     return { ...result, diagnostics: result.diagnostics.filter((d) => d.id !== "CS0649") };
   }
-  load(objects: SceneObject[], edits: Edit[] = [], inspect = 0) {
-    return this.call<Snapshot>("Load", [JSON.stringify({ objects, edits, inspect })], 10_000);
+  /** `free`: cảnh tự do, không bắt buộc phải có script. */
+  load(scene: { objects: SceneObject[]; edits: Edit[]; inspect: number; free: boolean }) {
+    return this.call<Snapshot>("Load", [JSON.stringify(scene)], 10_000);
   }
   inspect(id: number) {
     return this.call<Snapshot>("Inspect", [id], 5_000);
@@ -162,6 +184,7 @@ export class CsharpRuntime {
 const COMPILE_HINTS: Record<string, string> = {
   CS1002: "Thiếu dấu chấm phẩy ; ở cuối câu lệnh.",
   CS1003: "Sai cú pháp: thiếu một ký hiệu ở đây.",
+  CS1525: "Thiếu hoặc thừa một giá trị ở đây.",
   CS1026: "Thiếu dấu đóng ngoặc tròn ).",
   CS1513: "Thiếu dấu đóng ngoặc nhọn }.",
   CS1514: "Thiếu dấu mở ngoặc nhọn {.",
@@ -194,6 +217,7 @@ export function explainDiagnostic(d: Pick<Diagnostic, "id" | "message">): string
 const RUNTIME_HINTS: Record<string, string> = {
   InfiniteLoopException: "Vòng lặp chạy mãi không dừng. Kiểm tra điều kiện thoát của vòng lặp.",
   NullReferenceException: "Bạn đang dùng một thứ chưa tồn tại (null). GetComponent hoặc Find có tìm thấy gì không?",
+  TooManyObjectsException: "Cảnh đã có 1000 object. Có phải code đang tạo thêm object mãi không dừng?",
   NoMonoBehaviour: "Script cần một class kế thừa MonoBehaviour thì mới gắn vào GameObject được.",
   IndexOutOfRangeException: "Bạn truy cập phần tử nằm ngoài mảng.",
   ArgumentOutOfRangeException: "Bạn truy cập phần tử nằm ngoài danh sách.",

@@ -98,6 +98,12 @@ namespace UnityEngine
             var v = b - a; var m = v.magnitude;
             return m <= d || m == 0f ? b : a + v / m * d;
         }
+        public static Vector3 Scale(Vector3 a, Vector3 b) => new Vector3(a.x * b.x, a.y * b.y, a.z * b.z);
+        public static Vector3 ClampMagnitude(Vector3 v, float max) => v.sqrMagnitude > max * max ? v.normalized * max : v;
+        public static Vector3 Project(Vector3 v, Vector3 onto) => onto.sqrMagnitude < 1E-10f ? zero : onto * (Dot(v, onto) / onto.sqrMagnitude);
+        public static Vector3 ProjectOnPlane(Vector3 v, Vector3 normal) => v - Project(v, normal);
+        public static Vector3 Reflect(Vector3 v, Vector3 normal) => v - normal * (2f * Dot(v, normal));
+        public static float Angle(Vector3 a, Vector3 b) => MathF.Acos(Mathf.Clamp(Dot(a.normalized, b.normalized), -1f, 1f)) * Mathf.Rad2Deg;
         public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x + b.x, a.y + b.y, a.z + b.z);
         public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
         public static Vector3 operator -(Vector3 a) => new Vector3(-a.x, -a.y, -a.z);
@@ -128,6 +134,25 @@ namespace UnityEngine
         {
             var a = axis.normalized;
             return new Quaternion(N.Quaternion.CreateFromAxisAngle(new N.Vector3(a.x, a.y, a.z), angle * Mathf.Deg2Rad));
+        }
+        /// <summary>Hướng trục Z về phía forward, trục Y gần upwards nhất.</summary>
+        public static Quaternion LookRotation(Vector3 forward) => LookRotation(forward, Vector3.up);
+        public static Quaternion LookRotation(Vector3 forward, Vector3 upwards)
+        {
+            var z = forward.normalized;
+            if (z == Vector3.zero) return identity;
+            var x = Vector3.Cross(upwards, z).normalized;
+            if (x == Vector3.zero) x = Vector3.Cross(Mathf.Abs(z.y) < 0.9f ? Vector3.up : Vector3.forward * -Mathf.Sign(z.y), z).normalized;
+            var y = Vector3.Cross(z, x);
+            return new Quaternion(N.Quaternion.CreateFromRotationMatrix(new N.Matrix4x4(
+                x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, 0, 0, 0, 1)));
+        }
+        public static float Angle(Quaternion a, Quaternion b) =>
+            2f * MathF.Acos(Mathf.Clamp(Mathf.Abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w), 0f, 1f)) * Mathf.Rad2Deg;
+        public static Quaternion RotateTowards(Quaternion a, Quaternion b, float maxDegrees)
+        {
+            var angle = Angle(a, b);
+            return angle < 0.01f ? b : Slerp(a, b, maxDegrees / angle);
         }
         public static Quaternion Lerp(Quaternion a, Quaternion b, float t) =>
             new Quaternion(N.Quaternion.Lerp(a.Num, b.Num, Mathf.Clamp01(t)));

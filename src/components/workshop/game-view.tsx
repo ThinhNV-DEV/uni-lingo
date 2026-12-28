@@ -3,12 +3,13 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import * as THREE from "three";
 import type { Snapshot } from "@/lib/csharp";
+import type { PressedKeys } from "@/lib/pressed-keys";
 import { createRenderer, place, Stage } from "./stage";
 
 export type GameHandle = { show: (snapshot: Snapshot) => void; focus: () => void };
 
 /** Cửa sổ Game: nhìn qua Main Camera, khung 16:9, nhận phím bấm. */
-export function GameView({ ref, keys, label }: { ref: Ref<GameHandle>; keys: Set<string>; label: string }) {
+export function GameView({ ref, keys, label }: { ref: Ref<GameHandle>; keys: PressedKeys; label: string }) {
   const frame = useRef<HTMLDivElement>(null);
   const draw = useRef<() => void>(() => {});
   const latest = useRef<Snapshot>(null);
@@ -74,9 +75,9 @@ export function GameView({ ref, keys, label }: { ref: Ref<GameHandle>; keys: Set
         onKeyDown={(e) => {
           if (e.key === "Tab" || e.ctrlKey || e.metaKey) return;
           e.preventDefault();
-          keys.add(e.code);
+          keys.press(e.code);
         }}
-        onKeyUp={(e) => keys.delete(e.code)}
+        onKeyUp={(e) => keys.release(e.code)}
         onBlur={() => keys.clear()}
       >
         {!supported && <p className="grid size-full place-items-center p-6 text-center text-u-text">Trình duyệt này không hỗ trợ WebGL nên không vẽ được cảnh game.</p>}

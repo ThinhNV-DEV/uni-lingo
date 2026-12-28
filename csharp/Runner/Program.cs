@@ -36,21 +36,33 @@ public static partial class Runner
 
     /// <summary>Biên dịch code người học. Trả về JSON { ok, diagnostics }.</summary>
     [JSExport]
-    public static string Compile(string code)
+    public static string Compile(string code) => Compile(new[] { code });
+
+    /// <summary>Biên dịch nhiều file cùng lúc, như thư mục Scripts của Unity: JSON là mảng nội dung các file.</summary>
+    [JSExport]
+    public static string CompileAll(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        return Compile(doc.RootElement.EnumerateArray().Select(e => e.GetString()).ToArray());
+    }
+
+    static string Compile(string[] files)
     {
         compiled = null;
         var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
             optimizationLevel: OptimizationLevel.Release, concurrentBuild: false);
-        var tree = CSharpSyntaxTree.ParseText(code, ParseOptions, "Script.cs");
-        var compilation = CSharpCompilation.Create("Script" + ++version, new[] { tree }, References, options);
+        var trees = files.Select((code, i) => CSharpSyntaxTree.ParseText(code, ParseOptions, i.ToString())).ToArray();
+        var compilation = CSharpCompilation.Create("Script" + ++version, trees, References, options);
 
         var diagnostics = compilation.GetDiagnostics();
         var ok = !diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
         if (ok)
         {
-            var guarded = tree.WithRootAndOptions(new LoopGuardRewriter().Visit(tree.GetRoot()), ParseOptions);
+            var guarded = compilation;
+            foreach (var tree in trees)
+                guarded = guarded.ReplaceSyntaxTree(tree, tree.WithRootAndOptions(new LoopGuardRewriter().Visit(tree.GetRoot()), ParseOptions));
             using var output = new MemoryStream();
-            var result = compilation.ReplaceSyntaxTree(tree, guarded).Emit(output);
+            var result = guarded.Emit(output);
             ok = result.Success;
             if (ok) compiled = Assembly.Load(output.ToArray());
             else diagnostics = result.Diagnostics;
@@ -67,6 +79,7 @@ public static partial class Runner
                 var span = d.Location.GetLineSpan().Span;
                 w.WriteStartObject();
                 w.WriteString("id", d.Id);
+                w.WriteNumber("file", int.TryParse(d.Location.SourceTree?.FilePath, out var file) ? file : 0);
                 w.WriteString("severity", d.Severity == DiagnosticSeverity.Error ? "error" : "warning");
                 w.WriteString("message", d.GetMessage());
                 w.WriteNumber("line", span.Start.Line + 1);
@@ -76,9 +89,36 @@ public static partial class Runner
                 w.WriteEndObject();
             }
             w.WriteEndArray();
+            // Các script gắn được vào object, theo thứ tự trong từng file
+            w.WriteStartArray("scripts");
+            if (ok)
+                foreach (var node in trees.SelectMany((t, i) => t.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => (c, i, t))))
+                    if (compilation.GetSemanticModel(node.t).GetDeclaredSymbol(node.c) is { } symbol && compiled.GetType(symbol.ToDisplayString(FullName)) is { } type && IsScript(type))
+                    {
+                        w.WriteStartObject();
+                        w.WriteString("type", type.Name);
+                        w.WriteNumber("file", node.i);
+                        w.WriteEndObject();
+                    }
+            w.WriteEndArray();
             w.WriteEndObject();
         });
     }
+    static readonly SymbolDisplayFormat FullName = new(typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces);
+    static bool IsScript(Type t) => !t.IsAbstract && !t.ContainsGenericParameters && typeof(MonoBehaviour).IsAssignableFrom(t);
+
+    static Component BuiltIn(string name) => name switch
+    {
+        "MeshRenderer" => new MeshRenderer(),
+        "BoxCollider" => new BoxCollider(),
+        "SphereCollider" => new SphereCollider(),
+        "CapsuleCollider" => new CapsuleCollider(),
+        "MeshCollider" => new MeshCollider(),
+        "Rigidbody" => new Rigidbody(),
+        "Camera" => new Camera(),
+        "Light" => new Light(),
+        _ => null,
+    };
 
     /// <summary>Dựng cảnh và gắn script. Trả về snapshot đầu tiên.</summary>
     [JSExport]
@@ -87,18 +127,30 @@ public static partial class Runner
         World.Reset();
         using var doc = JsonDocument.Parse(sceneJson);
         var scripts = compiled is null ? new List<Type>() : compiled.GetTypes()
-            .Where(t => !t.IsAbstract && typeof(MonoBehaviour).IsAssignableFrom(t)).ToList();
+            .Where(IsScript).ToList();
         inspected = 0;
+        var root = doc.RootElement;
 
         try
         {
-            foreach (var o in doc.RootElement.GetProperty("objects").EnumerateArray())
+            var made = new List<(GameObject g, int parent)>();
+            foreach (var o in root.GetProperty("objects").EnumerateArray())
             {
                 var shape = Str(o, "shape") ?? "empty";
-                var g = World.Spawn(Str(o, "name"), shape, Str(o, "tag"));
-                if (o.TryGetProperty("position", out var p)) g.transform.position = Vec(p);
-                if (o.TryGetProperty("rotation", out var r)) g.transform.eulerAngles = Vec(r);
+                var id = o.TryGetProperty("id", out var given) ? given.GetInt32() : 0;
+                var explicitly = o.TryGetProperty("components", out var list);
+                var g = explicitly ? World.Create(Str(o, "name"), shape, Str(o, "tag"), id) : World.Spawn(Str(o, "name"), shape, Str(o, "tag"), id);
+                made.Add((g, o.TryGetProperty("parent", out var above) ? above.GetInt32() : 0));
+                if (o.TryGetProperty("position", out var p)) g.transform.localPosition = Vec(p);
+                if (o.TryGetProperty("rotation", out var r)) g.transform.localEulerAngles = Vec(r);
                 if (o.TryGetProperty("scale", out var s)) g.transform.localScale = Vec(s);
+                // "*": mọi script trong code, dùng cho thử thách vì người học có thể đổi tên class
+                if (explicitly)
+                    foreach (var name in list.EnumerateArray().Select(e => e.GetString()))
+                        foreach (var c in name == "*" ? scripts.Select(Script)
+                            : BuiltIn(name) is { } builtIn ? new[] { builtIn } : scripts.Where(t => t.Name == name).Take(1).Select(Script))
+                            // [RequireComponent] có thể đã gắn trước
+                            if (World.ComponentsOf(g).All(x => x.GetType() != c.GetType())) World.Attach(g, c);
                 if (Str(o, "color") is { } hex && g.GetComponent<Renderer>() is { } renderer)
                     renderer.material.color = Hex(hex);
                 if (Str(o, "collider") is { } kind)
@@ -109,16 +161,26 @@ public static partial class Runner
                 }
                 if (Flag(o, "rigidbody")) World.Attach(g, new Rigidbody());
                 if (Flag(o, "script"))
-                    foreach (var t in scripts) World.Attach(g, (MonoBehaviour)Activator.CreateInstance(t));
+                    foreach (var t in scripts) World.Attach(g, Script(t));
+                if (Flag(o, "trigger")) foreach (var c in g.GetComponents<Collider>()) c.isTrigger = true;
+                if (Flag(o, "upright"))
+                {
+                    if (g.GetComponent<Rigidbody>() is { } body) body.freezeRotation = true;
+                    foreach (var c in g.GetComponents<Collider>())
+                        (c.material.dynamicFriction, c.material.staticFriction, c.material.frictionCombine) = (0f, 0f, PhysicsMaterialCombine.Minimum);
+                }
             }
+            foreach (var (g, parent) in made)
+                if (parent > 0) g.transform.SetParent(made.Find(m => World.IdOf(m.g) == parent).g?.transform, false);
         }
         catch (TargetInvocationException e) { return Snapshot(e.InnerException.GetType().Name, e.InnerException.Message); }
-        if (doc.RootElement.TryGetProperty("edits", out var edits))
+        if (root.TryGetProperty("edits", out var edits))
             foreach (var edit in edits.EnumerateArray()) Inspector.Apply(edit);
-        if (doc.RootElement.TryGetProperty("inspect", out var id)) inspected = id.GetInt32();
-        return compiled is not null && scripts.Count == 0 ? Snapshot("NoMonoBehaviour", "") : Snapshot(null, null);
+        if (root.TryGetProperty("inspect", out var chosen)) inspected = chosen.GetInt32();
+        return compiled is not null && scripts.Count == 0 && !Flag(root, "free") ? Snapshot("NoMonoBehaviour", "") : Snapshot(null, null);
     }
 
+    static Component Script(Type t) => (Component)Activator.CreateInstance(t);
     static int inspected;
 
     /// <summary>Chọn object để snapshot kèm chi tiết các component của nó.</summary>
@@ -155,26 +217,32 @@ public static partial class Runner
         w.WriteStartObject();
         w.WriteNumber("time", UnityEngine.Time.time);
         w.WriteStartArray("objects");
-        foreach (var g in World.Objects)
+        var objects = World.InOrder();
+        foreach (var g in objects)
         {
             var renderer = g.GetComponent<Renderer>();
-            var t = g.transform; var c = renderer?.material.color ?? Color.white; var q = t.rotation;
+            var t = g.transform; var c = renderer?.material.color ?? Color.white; var q = t.localRotation;
             w.WriteStartObject();
             w.WriteNumber("id", World.IdOf(g));
             w.WriteBoolean("active", g.activeSelf);
-            w.WriteBoolean("visible", g.activeSelf && renderer is { enabled: true });
+            w.WriteBoolean("visible", g.activeInHierarchy && renderer is { enabled: true });
+            if (World.ParentOf(g) is > 0 and var parent)
+            {
+                w.WriteNumber("parent", parent);
+                Numbers(w, "world", t.position.x, t.position.y, t.position.z);
+            }
             w.WriteString("name", g.name);
             w.WriteString("tag", g.tag);
             w.WriteString("shape", World.ShapeOf(g));
-            Numbers(w, "position", t.position.x, t.position.y, t.position.z);
+            Numbers(w, "position", t.localPosition.x, t.localPosition.y, t.localPosition.z);
             Numbers(w, "rotation", q.x, q.y, q.z, q.w);
             Numbers(w, "scale", t.localScale.x, t.localScale.y, t.localScale.z);
             Numbers(w, "color", c.r, c.g, c.b, c.a);
             w.WriteEndObject();
         }
         w.WriteEndArray();
-        foreach (var g in World.Objects)
-            if (g.activeSelf && g.GetComponent<Camera>() is { enabled: true } camera)
+        foreach (var g in objects)
+            if (g.activeInHierarchy && g.GetComponent<Camera>() is { enabled: true } camera)
             {
                 w.WriteStartObject("camera");
                 Pose(w, g.transform);
@@ -183,8 +251,8 @@ public static partial class Runner
                 w.WriteEndObject();
                 break;
             }
-        foreach (var g in World.Objects)
-            if (g.activeSelf && g.GetComponent<Light>() is { enabled: true } light)
+        foreach (var g in objects)
+            if (g.activeInHierarchy && g.GetComponent<Light>() is { enabled: true } light)
             {
                 w.WriteStartObject("light");
                 Pose(w, g.transform);
@@ -193,7 +261,7 @@ public static partial class Runner
                 w.WriteEndObject();
                 break;
             }
-        foreach (var g in World.Objects)
+        foreach (var g in objects)
             if (World.IdOf(g) == inspected) Inspector.WriteObject(w, g);
         w.WriteStartArray("logs");
         foreach (var (level, text) in World.logs)
